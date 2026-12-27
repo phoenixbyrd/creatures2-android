@@ -34,6 +34,34 @@ inline TouchRect creatureNavRect(float displayW, float displayH, float statusH) 
 	return {x, y, w, h};
 }
 
+// Creature's Eye View (c2-android24, James: "small box above
+// joystick"): compact fixed box anchored just above the joystick
+// pad, clear of the creature selector (bottom-right) and the
+// hamburger/power/zoom overlays (top-right). Width 176pt
+// (160pt picture + padding); height is title + 4:3 picture +
+// caption. Shrinks to fit shorter displays.
+inline TouchRect eyeViewRect(float displayW, float displayH, float statusH) {
+	TouchRect joy = joystickRect(displayW, displayH, statusH);
+	const float gap = 8.0f, padW = 16.0f, padH = 62.0f;
+	float w = 176.0f;
+	if (w > displayW - 20.0f)
+		w = displayW - 20.0f;
+	// height available above the joystick (4pt top margin)
+	float availH = joy.y - gap - 4.0f;
+	float picW = w - padW;
+	if (picW * 3.0f / 4.0f + padH > availH) {
+		picW = (availH - padH) * 4.0f / 3.0f;
+		if (picW < 80.0f)
+			picW = 80.0f;
+		w = picW + padW;
+	}
+	float h = picW * 3.0f / 4.0f + padH;
+	float y = joy.y - gap - h;
+	if (y < 0)
+		y = 0;
+	return {joy.x, y, w, h};
+}
+
 struct JoyVec {
 	float x, y;
 };

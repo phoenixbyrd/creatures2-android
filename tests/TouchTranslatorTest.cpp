@@ -1253,6 +1253,18 @@ int main() {
 		check(n.x + n.w == 832 - 10 && n.y + n.h == 384 - 35 - 10 && n.h == 48,
 			"creature nav bottom-right above status bar");
 		check(j.x + j.w < n.x, "joystick and creature nav do not overlap");
+		// eye view small box above joystick (c2-android24)
+		TouchRect e = eyeViewRect(832, 384, 35);
+		check(e.x == j.x && e.y + e.h == j.y - 8 && e.w == 176,
+			"eye view box anchored just above joystick");
+		check(e.y >= 0 && e.x + e.w < n.x && e.y + e.h <= j.y,
+			"eye view clears selector and joystick");
+		check(e.x + e.w < 832 - 96 && e.h < 200,
+			"eye view small, clear of top-right overlays");
+		TouchRect e2 = eyeViewRect(640, 300, 35);
+		TouchRect j2 = joystickRect(640, 300, 35);
+		check(e2.y >= 0 && e2.y + e2.h <= j2.y && e2.w <= 176,
+			"eye view shrinks to fit shorter display");
 		// routing: pad and nav are interface, world between is world
 		using W = TouchWindowRect;
 		std::vector<W> stack = {

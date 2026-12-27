@@ -263,3 +263,11 @@ untouched). File > Exit unchanged -- confirm is power-overlay only.
 Eye icon right of the bottom creature selector toggles Creature's
 Eye View (what the selected creature is looking at); window clamped
 on-screen, follows selection changes, tap eye or X closes.
+
+## c2-android24: Eye View small box above joystick
+James: "Make eye view show like this when clicking eye button,
+small box above joystick". Eye View is now a compact fixed box
+(176pt wide) anchored just above the bottom-left joystick,
+clear of the creature selector and top-right overlays; title
+(creature name) + picture + caption, X closes, eye button
+toggles, follows selection changes. No drag/resize on Android.
