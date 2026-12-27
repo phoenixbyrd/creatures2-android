@@ -2647,6 +2647,39 @@ void DrawC2TouchControls() {
 				ImGui::SameLine(0, 4);
 				if (ImGui::Button(">", ImVec2(44, 40)))
 					CycleCreatureOverlay(+1);
+				// Eye button (c2-android23, James: "add an eye icon
+				// to the right of the creature selector at the
+				// bottom that opens what the creature is looking
+				// at window"): toggles Creature's Eye View for the
+				// selected creature; follows selection changes.
+				ImGui::SameLine(0, 4);
+				{
+					bool eyeOpen = IsEyeViewOpen();
+					ImVec2 epos = ImGui::GetCursorScreenPos();
+					if (eyeOpen)
+						ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.62f, 0.15f, 0.85f));
+					ImGui::BeginDisabled(!world.selectedcreature && !eyeOpen);
+					if (ImGui::Button("##eyeviewtoggle", ImVec2(44, 40))) {
+						SetEyeViewOpen(!eyeOpen);
+						zlog::logf("creature nav: eye view %s", eyeOpen ? "closed" : "opened");
+					}
+					ImGui::EndDisabled();
+					if (eyeOpen)
+						ImGui::PopStyleColor();
+					// drawn eye: almond outline + iris + pupil
+					ImDrawList* dl = ImGui::GetWindowDrawList();
+					ImVec2 c(epos.x + 22, epos.y + 20);
+					const ImU32 col = IM_COL32(255, 255, 255, 235);
+					dl->PathClear();
+					dl->PathLineTo(ImVec2(c.x - 15, c.y));
+					dl->PathBezierCubicCurveTo(ImVec2(c.x - 7, c.y - 11), ImVec2(c.x + 7, c.y - 11), ImVec2(c.x + 15, c.y));
+					dl->PathBezierCubicCurveTo(ImVec2(c.x + 7, c.y + 11), ImVec2(c.x - 7, c.y + 11), ImVec2(c.x - 15, c.y));
+					dl->PathStroke(col, ImDrawFlags_Closed, 2.0f);
+					dl->AddCircle(c, 6.5f, col, 24, 2.0f);
+					dl->AddCircleFilled(c, 2.8f, col, 16);
+					if (ImGui::IsItemHovered())
+						ImGuiUtils::SetTooltip(eyeOpen ? "Close Creature's Eye View" : "Creature's Eye View: what it is looking at");
+				}
 			}
 			ImGui::End();
 			ImGui::PopStyleColor(5);

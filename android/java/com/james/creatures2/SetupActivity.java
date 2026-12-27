@@ -326,6 +326,7 @@ public class SetupActivity extends Activity {
                 + "< name > cycles creatures\n"
                 + "Tap the name to follow it\n"
                 + "Long-hold the name for a list to pick from\n"
+                + "Eye button = what the creature is looking at\n"
                 + "Tap the world to unfollow\n"
                 + "Kits open fullscreen; X or Back closes\n"
                 + "Long-press in a kit = right click\n"

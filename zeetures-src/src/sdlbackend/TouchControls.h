@@ -21,9 +21,10 @@ inline TouchRect joystickRect(float displayW, float displayH, float statusH) {
 	return {margin, y, size, size};
 }
 
-// Prev / name / Next creature bar: bottom-right, above status bar.
+// Prev / name / Next / eye creature bar: bottom-right, above
+// status bar (eye button right of Next, c2-android23).
 inline TouchRect creatureNavRect(float displayW, float displayH, float statusH) {
-	const float w = 196.0f, h = 48.0f, margin = 10.0f;
+	const float w = 248.0f, h = 48.0f, margin = 10.0f;
 	float x = displayW - margin - w;
 	if (x < 0)
 		x = 0;

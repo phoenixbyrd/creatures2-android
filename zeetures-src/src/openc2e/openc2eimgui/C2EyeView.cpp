@@ -909,10 +909,32 @@ void DrawEyeView() {
 		ImGui::SetNextWindowSize(ImVec2(s_eye_view_resize + padW, s_eye_view_resize * 3 / 4 + padH));
 		s_eye_view_resize = 0;
 	}
+#ifdef __ANDROID__
+	// c2-android23: responsive on a phone -- never wider/taller
+	// than the display, opens bottom-right above the creature nav.
+	{
+		ImVec2 disp = ImGui::GetIO().DisplaySize;
+		float maxW = std::max(160.0f, std::min(960.0f, disp.x - 24));
+		ImGui::SetNextWindowSizeConstraints(ImVec2(120 + padW, 90 + padH), ImVec2(maxW + padW, maxW * 3 / 4 + padH),
+			[](ImGuiSizeCallbackData* d) {
+				float w = std::clamp(d->DesiredSize.x - 16, 120.0f, 960.0f);
+				d->DesiredSize = ImVec2(w + 16, std::round(w * 3 / 4) + 62);
+			});
+		static bool android_placed = false;
+		if (!android_placed) {
+			android_placed = true;
+			float w = std::min(savedW, maxW);
+			ImGui::SetNextWindowSize(ImVec2(w + padW, w * 3 / 4 + padH), ImGuiCond_Always);
+			ImGui::SetNextWindowPos(ImVec2(std::max(4.0f, disp.x - w - padW - 10),
+				std::max(4.0f, disp.y - (w * 3 / 4 + padH) - 110)), ImGuiCond_Always);
+		}
+	}
+#else
 	ImGui::SetNextWindowSizeConstraints(ImVec2(120 + padW, 90 + padH), ImVec2(960 + padW, 720 + padH), [](ImGuiSizeCallbackData* d) {
 		float w = std::clamp(d->DesiredSize.x - 16, 120.0f, 960.0f);
 		d->DesiredSize = ImVec2(w + 16, std::round(w * 3 / 4) + 62);
 	});
+#endif
 	// the title can carry the creature's name, so the window is known by
 	// "###Creature's View"; where it was under its old name is kept
 	static bool moved_settings = false;
@@ -944,6 +966,18 @@ void DrawEyeView() {
 		title = (ImGui::CalcTextSize(full.c_str()).x <= room ? full : name) + "###Creature's View";
 	}
 	if (ImGui::Begin(title.c_str(), &s_eye_view_open, ImGuiWindowFlags_NoScrollbar)) {
+#ifdef __ANDROID__
+		// keep the whole window (X included) on the phone display
+		{
+			ImGuiWindow* win = ImGui::GetCurrentWindow();
+			ImVec2 disp = ImGui::GetIO().DisplaySize;
+			ImVec2 p = win->Pos;
+			p.x = std::clamp(p.x, 0.0f, std::max(0.0f, disp.x - win->Size.x));
+			p.y = std::clamp(p.y, 0.0f, std::max(0.0f, disp.y - win->Size.y));
+			if (p.x != win->Pos.x || p.y != win->Pos.y)
+				ImGui::SetWindowPos(p);
+		}
+#endif
 		void* tex = s_target->getNativeTexture();
 		float w = std::floor(std::max(120.0f, ImGui::GetContentRegionAvail().x)); // (whole pixels: the screen is one pixel)
 		ImVec2 size(w, std::round(w * 3 / 4));

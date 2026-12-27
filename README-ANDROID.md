@@ -260,3 +260,6 @@ An accidental corner tap on the power overlay saved and exited;
 James chose confirm. Power tap now opens a modal "Save and exit?"
 dialog (finger-sized Save & exit / Cancel; Back cancels, game
 untouched). File > Exit unchanged -- confirm is power-overlay only.
+Eye icon right of the bottom creature selector toggles Creature's
+Eye View (what the selected creature is looking at); window clamped
+on-screen, follows selection changes, tap eye or X closes.
