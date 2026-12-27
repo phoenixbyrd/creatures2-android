@@ -1331,6 +1331,23 @@ int main() {
 		for (auto& s : r3.imgui) { scrolls3 += s == "scroll"; ups3 += s == "up"; }
 		check(scrolls3 == 0 && ups3 == 1, "plain kit tap unchanged by scroll-drag");
 	}
+	// kit pinch (c2-android22): second finger on interface zooms/pans canvas
+	{
+		Rig r;
+		float ratio = 1, pdx = 0, pdy = 0; int pinches = 0;
+		r.t.onUiPinch = [&](float ra, float dx, float dy, float, float) {
+			ratio *= ra; pdx += dx; pdy += dy; pinches++;
+		};
+		r.t.handle(Finger::down, 1, 950, 50, 0);
+		r.t.handle(Finger::down, 2, 1050, 50, 10);
+		r.t.handle(Finger::motion, 2, 1150, 70, 100);
+		check(pinches == 1 && ratio > 1.9f, "kit pinch emits zoom ratio");
+		check(pdx > 40 && pdy > 5, "kit pinch emits midpoint pan");
+		check(r.drain().empty(), "kit pinch sends no world events");
+		r.t.handle(Finger::up, 2, 1150, 70, 200);
+		r.t.handle(Finger::up, 1, 950, 50, 250);
+		check(r.t.mode == TouchTranslator::Mode::idle, "kit pinch ends idle");
+	}
 	std::printf("%d/%d checks pass\n", checks - failures, checks);
 	return failures ? 1 : 0;
 }

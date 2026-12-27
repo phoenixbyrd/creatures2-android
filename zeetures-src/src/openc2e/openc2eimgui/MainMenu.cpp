@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 
 namespace Openc2eImgui {
 
-static void NewDebugNorn() {
+void NewDebugNorn() {
 	if (engine.version == 3 && engine.gametype != "sm") {
 		auto possibles = findGeneticsFiles("*.gen");
 		if (possibles.size() == 0) {
@@ -114,7 +114,7 @@ static void NewDebugNorn() {
 	}
 }
 
-static void NewRandomEgg() {
+void NewRandomEgg() {
 	std::string eggscript;
 	/* create the egg obj */
 	eggscript = fmt::format("new: simp eggs 8 {} 2000 0\n", rand_int32(0, 5) * 8);

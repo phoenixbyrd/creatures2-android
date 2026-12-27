@@ -683,12 +683,17 @@ void touchInit() {
 	done = true;
 	g_touch.overInterface = touchOverInterface;
 	g_touch.toImGui = touchToImGui;
+	// kit pinch (c2-android22): Brain Viewer / relationship map
+	g_touch.onUiPinch = [](float ratio, float dx, float dy, float cx, float cy) {
+		UiPinch::AddGesture(ratio, dx, dy, cx, cy);
+	};
 	// Overlay controls (c2-android12): holding the joystick still
 	// at a deflection, or resting on Prev/Next, must not become a
 	// long-press right click -- that sent left-up and cancelled
 	// the joystick drag (same class as the scroll bars, android8).
 	g_touch.uiLongPressAllowed = [] {
-		return g_touch_window_name != "##joystick" &&
+		return g_touch_window_name != "Brain Viewer" &&
+			g_touch_window_name != "##joystick" &&
 			g_touch_window_name != "##creaturenav" &&
 			g_touch_window_name != "##menuoverlay" &&
 			// holding the scrollbar thumb still is a drag taking
@@ -701,6 +706,9 @@ void touchInit() {
 	// nothing interactive is under the finger. Scrollbar strip,
 	// overlays, menus/popups and text editing never scroll-drag.
 	g_touch.uiScrollAllowed = [](float sx, float sy, float dx, float dy) {
+		// Brain Viewer canvas pans by finger, never scrolls (c2-android22)
+		if (g_touch_window_name == "Brain Viewer")
+			return false;
 		if (g_touch_window_name.rfind("##", 0) == 0 ||
 			g_touch_window_name == "MainMenuBar" || g_touch_window_name == "Statusbar")
 			return false;

@@ -18,6 +18,8 @@
 #include <fstream>
 
 #include "BrainViewer.h"
+#include "CreatureGrapher.h"
+#include "MainMenu.h"
 #include "C2KitsInternal.h"
 #include "historyManager.h"
 #include "HelpWindow.h"
@@ -779,6 +781,14 @@ static bool s_set_aside_was_paused = false;
 		if (ImGui::IsItemHovered())
 			ImGuiUtils::SetTooltip("What creatures are thinking, in pictures, when they set about something new");
 		ImGui::Separator();
+		// engine Control/Debug items C2 mode hid (c2-android22 audit)
+		if (ImGui::MenuItem("Show Map", nullptr, world.showrooms))
+			world.showrooms = !world.showrooms;
+		if (ImGui::MenuItem("Fast Speed", nullptr, engine.fastticks))
+			engine.fastticks = !engine.fastticks;
+		if (ImGui::MenuItem("Autokill", nullptr, world.autokill))
+			world.autokill = !world.autokill;
+		ImGui::Separator();
 		if (ImGui::MenuItem("Full Screen", ShortcutText("fullscreen").c_str(), get_backend()->isFullscreen()))
 			get_backend()->setFullscreen(!get_backend()->isFullscreen());
 		ImGui::EndMenu();
@@ -852,6 +862,8 @@ static bool s_set_aside_was_paused = false;
 			OpenC2Kit("mind");
 		if (ImGui::MenuItem("Brain Viewer"))
 			SetBrainViewerOpen(true);
+		if (ImGui::MenuItem("Creature Grapher"))
+			SetCreatureGrapherOpen(true);
 		if (ImGui::MenuItem("Observation Kit", nullptr, false, IsC2KitAvailable("observation")))
 			OpenC2Kit("observation");
 		ImGui::Separator();
@@ -920,6 +932,11 @@ static bool s_set_aside_was_paused = false;
 		}
 		if (n == 0)
 			ImGui::MenuItem("None Available", nullptr, false, false);
+		ImGui::Separator();
+		if (ImGui::MenuItem("Create a Random Egg"))
+			NewRandomEgg();
+		if (ImGui::MenuItem("Create a Debug Norn"))
+			NewDebugNorn();
 		// (the life stage chooser is in the Owner's Kit, Registration;
 		// owner, 2026-11-12)
 		ImGui::EndMenu();

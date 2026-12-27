@@ -42,8 +42,11 @@
 //                          past the slop still distinguishes it from
 //                          a two-finger tap, and a right press
 //                          already sent is cancelled first
-//   pinch                  nothing (c2-android13: zoom is the
-//                          +/- overlay buttons, 25-100%).
+//   pinch                  in the world: nothing (c2-android13:
+//                          zoom is the +/- overlay buttons,
+//                          25-100%). On a kit canvas (c2-android22,
+//                          Brain Viewer): pinch zoom + midpoint
+//                          pan, fed to the interface as what=6.
 //
 // Holding still past kGrabMs is the grab above; a swipe that moves
 // past the slop before then is only a cursor move, never a grab. A touch that starts on the
@@ -127,7 +130,7 @@ inline bool touchOverAnyWindow(const std::vector<TouchWindowRect>& windows, floa
 
 struct TouchTranslator {
 	enum class Finger { down, motion, up, canceled };
-	enum class Mode { idle, pending, pressed, grabbing, dragging, twofinger, ui, ignore };
+	enum class Mode { idle, pending, pressed, grabbing, dragging, twofinger, ui, uipinch, ignore };
 
 	// caller-provided: is the interface under this point? feed ImGui a
 	// synthetic mouse event (0 motion, 1 button down, 2 button up)
@@ -145,9 +148,14 @@ struct TouchTranslator {
 	// Args: start x/y, total dx/dy so far. Unset means no.
 	std::function<bool(float, float, float, float)> uiScrollAllowed;
 	// what: 0 motion, 1 left down, 2 left up, 3 right down,
-	// 4 right up, 5 touch-scroll delta (xrel/yrel = finger delta)
+	// 4 right up, 5 touch-scroll delta (xrel/yrel = finger delta),
+	// 6 kit pinch (x/y = midpoint, xrel = scale ratio since last
+	// motion, yrel = midpoint dy; midpoint dx rides in clicks'
+	// place as a float via pinchDx below -- see imguiPinch)
 	std::function<void(int, float, float, float, float, int)> toImGui;
-	std::function<void(float, float)> onDoubleTap; // logging (c2-android2) // what,x,y,xrel,yrel,clicks
+	std::function<void(float, float)> onDoubleTap;
+	// kit pinch: scale ratio, midpoint pan dx/dy, midpoint x/y
+	std::function<void(float, float, float, float, float)> onUiPinch; // logging (c2-android2) // what,x,y,xrel,yrel,clicks
 
 	std::deque<BackendEvent> queue;
 	Mode mode = Mode::idle;
@@ -233,6 +241,21 @@ struct TouchTranslator {
 						imgui(0, x, y);
 						move(x, y); // the hand goes to the finger
 					}
+				} else if (mode == Mode::ui && id != finger) {
+					// second finger on a kit: pinch zoom/pan the
+					// canvas (c2-android22 Brain Viewer). Cancel
+					// the click/scroll the first finger started.
+					lastTapValid = false;
+					if (!uiRightSent && !uiScrolling)
+						imgui(2, lastx, lasty);
+					uiScrolling = false;
+					mode = Mode::uipinch;
+					finger2 = id;
+					x1 = lastx; y1 = lasty; x2 = x; y2 = y;
+					pinchdist = pinchdist0 = std::hypot(x2 - x1, y2 - y1);
+					midx = midx0 = (x1 + x2) / 2;
+					midy = midy0 = (y1 + y2) / 2;
+					pinchtime = now;
 				} else if ((mode == Mode::pending || mode == Mode::pressed || mode == Mode::grabbing || mode == Mode::dragging) && id != finger) {
 					// a second finger: two-finger tap (right click) or
 					// pinch (does nothing, c2-android13); plain two-finger
@@ -295,6 +318,16 @@ struct TouchTranslator {
 					// tick); a plain drag has no button and no pan
 					move(x, y, mode == Mode::pressed ? buttonleft :
 						mode == Mode::grabbing ? buttonright : 0);
+				} else if (mode == Mode::uipinch && (id == finger || id == finger2)) {
+					if (id == finger) { x1 = x; y1 = y; } else { x2 = x; y2 = y; }
+					const float dist = std::hypot(x2 - x1, y2 - y1);
+					const float nmidx = (x1 + x2) / 2, nmidy = (y1 + y2) / 2;
+					const float ratio = pinchdist > 1 ? dist / pinchdist : 1.0f;
+					if (onUiPinch)
+						onUiPinch(ratio, nmidx - midx, nmidy - midy, nmidx, nmidy);
+					pinchdist = dist; midx = nmidx; midy = nmidy;
+					lastx = midx; lasty = midy;
+					imgui(0, midx, midy);
 				} else if (mode == Mode::twofinger && (id == finger || id == finger2)) {
 					if (id == finger) {
 						x1 = x;
@@ -331,7 +364,11 @@ struct TouchTranslator {
 			case Finger::up:
 			case Finger::canceled: {
 				const bool canceled = type == Finger::canceled;
-				if (mode == Mode::ui && id == finger) {
+				if (mode == Mode::uipinch && (id == finger || id == finger2)) {
+					lastTapValid = false;
+					finger = id == finger ? finger2 : finger;
+					mode = Mode::ignore; // remaining finger inert till lift
+				} else if (mode == Mode::ui && id == finger) {
 					imgui(0, x, y);
 					if (!uiRightSent && !uiScrolling)
 						imgui(2, x, y, 0, 0, thisDouble ? 2 : 1);

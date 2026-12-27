@@ -240,3 +240,17 @@ only in the engine's own Tools menu, which C2 mode doesn't show.
 It is now in the C2 Tools dropdown after Mind Kit, opening the
 existing Brain Viewer fullscreen kit for the selected creature.
 Creature Grapher remains engine-menu only (not added).
+
+## c2-android22: Brain Viewer pinch/pan + original tabs, hidden features
+- Brain Viewer fits whole brain on open, pinch zoom around pinch centre +
+  midpoint pan, one-finger drag pans, Fit/+/- buttons, tap neuron info.
+  Original tabs: Activity (firing neurons, class 0 red / class 1 blue
+  dendrites), Layout (lobes/grid), Decisions (decision lobe centred).
+  Display options Class 0/Class 1/Grid checkboxes; Fire Neurons + Strength
+  slider fires tapped neuron at that % (C2 brain).
+- Hidden-feature audit: Creature Grapher added to Tools (responsive plot/
+  lists); View gains Show Map, Fast Speed, Autokill; Creatures gains
+  Create a Random Egg / Create a Debug Norn (engine Debug menu items C2
+  mode hid). Breed Builder already reachable via Breeder's Kit.
+- Kit pinch in translator (second finger on interface); world pinch
+  still does nothing (zoom +/- overlay).
