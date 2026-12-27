@@ -95,7 +95,7 @@ public final class GogInstaller {
         }
         if (wanted.isEmpty())
             throw new IOException("That file has no game data in it. "
-                    + "Pick the GOG Linux installer (.sh) for Creatures: The Albian Years or Creatures Exodus.");
+                    + "Pick the GOG Linux installer (.sh) for Creatures: The Albian Years.");
 
         deleteTree(workDir);
         if (!workDir.mkdirs() && !workDir.isDirectory())
@@ -134,19 +134,17 @@ public final class GogInstaller {
         File dsRoot = findCatalogueRoot(workDir, "Docking Station.catalogue");
         if (c2Root == null && c3Root == null && dsRoot == null) {
             deleteTree(workDir);
-            throw new IOException("No Creatures game data found in that installer. "
-                    + "Looked for Creatures 2 (Eden.sfc beside an Images folder) and "
-                    + "Creatures Exodus (Creatures 3 / Docking Station catalogue files). "
-                    + "Is it a Creatures installer from GOG?");
+            throw new IOException("No Creatures 2 game data found in that installer. "
+                    + "Looked for Eden.sfc beside an Images folder. "
+                    + "Is it the Creatures: The Albian Years installer from GOG?");
         }
 
         if (c2Root == null) {
             // This app is Creatures 2 only; Exodus lives in the
             // separate Zeetures app beside it.
             deleteTree(workDir);
-            throw new IOException("That's a Creatures Exodus (Creatures 3 / Docking Station) "
-                    + "installer. This app is Creatures 2 \u2014 install Exodus from the "
-                    + "Zeetures app, and Creatures 2 (The Albian Years) here.");
+            throw new IOException("That installer isn't Creatures 2. This app needs "
+                    + "Creatures: The Albian Years from GOG.");
         }
         int[] count = new int[1];
         List<File> dirs = new ArrayList<>();

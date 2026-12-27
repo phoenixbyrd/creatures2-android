@@ -78,8 +78,7 @@ public class InnoInstallerTest {
             exodusError = e.getMessage();
         }
         check("exodus installer refused plainly", exodusError != null
-                && exodusError.contains("Creatures Exodus")
-                && exodusError.contains("Zeetures app"));
+                && exodusError.contains("isn't Creatures 2"));
         check("exodus refusal installs nothing",
                 !new File(base, "Creatures3").exists()
                         && !new File(base, "DockingStation").exists());

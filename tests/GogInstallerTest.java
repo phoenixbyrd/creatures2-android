@@ -212,8 +212,7 @@ public class GogInstallerTest {
             exodusError = e.getMessage();
         }
         check("Exodus installer refused plainly", exodusError != null
-                && exodusError.contains("Creatures Exodus")
-                && exodusError.contains("Zeetures app"));
+                && exodusError.contains("isn't Creatures 2"));
         check("Exodus refusal installs nothing",
                 !new File(base3, "Creatures3").exists()
                         && !new File(base3, "DockingStation").exists());

@@ -12,7 +12,7 @@ moniker/born registration, CFG quoting/repair, silent save-on-quit).
 - Package `com.james.creatures2`, label **Creatures 2**, portrait
   Albian-themed Play screen, game fullscreen landscape.
 - Own keystore `android/creatures2.keystore` (load-bearing: updates
-  must sign with it).
+  must sign with it). APK `~/workspace/your_files/creatures2/creatures2.apk`.
 - Data in `/sdcard/Creatures2/` (separate from `/sdcard/Zeetures`):
   game in `Creatures2/` (Eden.sfc, Images), worlds in
   `Creatures2/My Worlds`, log `Download/creatures2.log`.
@@ -41,13 +41,13 @@ moniker/born registration, CFG quoting/repair, silent save-on-quit).
   object/egg = activate. Native crash handler logs signal +
   fault address to Download/creatures2.log.
 - Breed-pack download / update checks disabled (no system curl).
-- No game data in the APK.
+- No game data in the APK. Nothing published; Drive not mirrored.
 
 Build: `./build.sh` (CMake/NDK native + aapt2/javac/d8/zipalign/
 apksigner, release, arm64-v8a, minSdk 28 targetSdk 34).
 
-Forked 2026-12-26 from the Zeetures Exodus Android port at
-android21.
+Forked 2026-12-26 from `~/workspace/zeetures-android-port/` at
+android21; the Exodus project is untouched.
 
 ## c2-android7: Android-centric audit
 - File > Exit fixed for real: menu popup carries NoNavFocus and
@@ -219,3 +219,16 @@ front-claims now skip while any popup is open; the popup keeps
 the front until closed (Back closes it first), then the kit
 reclaims it. Host ImGui sim reproduced the burial unguarded and
 passes guarded.
+
+## c2-android20: Creatures 2 only in the UI
+
+James: "Only creatures 2 stuff." All user-facing text/branding is
+Creatures 2: install screen and installer errors no longer mention
+the other game/app (refusal reworded "That installer isn't
+Creatures 2..."), native kit/toolbar/about strings say Creatures 2
+(94 display literals), "Zeetures weather" is "Live weather", Help >
+Creatures 2 on GitHub points at phoenixbyrd/creatures2-android.
+Internal names stay invisible: file formats (.zeetures breed files,
+preferences header), zeetures-art assets, log lines, comments.
+About retains factual upstream credits (openC2e developers, fork
+author) under the Creatures 2 name.

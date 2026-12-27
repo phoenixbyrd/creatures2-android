@@ -473,8 +473,7 @@ public class SetupActivity extends Activity {
         status.setText("No Creatures 2 data found in /sdcard/Creatures2 yet.\n\n"
                 + "Install it from your GOG installer for Creatures: "
                 + "The Albian Years \u2014 the Windows .exe or the Linux .sh. "
-                + "The app unpacks it, it never runs it. (Creatures Exodus "
-                + "belongs in the separate Zeetures app.) Or copy an installed "
+                + "The app unpacks it, it never runs it. Or copy an installed "
                 + "Creatures 2 folder into /sdcard/Creatures2 yourself "
                 + "(Eden.sfc beside an Images folder), then tap Re-check.");
         addButton("Install from GOG installer (.exe or .sh)", v -> pickInstaller(), true);

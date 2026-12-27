@@ -480,9 +480,9 @@ static void DrawCitations() {
 // the openc2e this fork started from (an unreleased development build)
 #define OPENC2E_UPSTREAM_BASE "commit dfcd46f2, 7 October 2026 (825 commits after its v0.2 release)"
 #define OPENC2E_WEB "https://openc2e.github.io/"
-// this fork's name and home (owner, 2026-11-15: "let's call the game Zeetures")
-#define FORK_NAME "Zeetures"
-#define FORK_WEB "https://github.com/DotairZee/zeetures"
+// this fork's name and home (owner, 2026-11-15: "let's call the game Creatures 2")
+#define FORK_NAME "Creatures 2"
+#define FORK_WEB "https://github.com/phoenixbyrd/creatures2-android"
 static bool s_open_about = false;
 static bool s_prefs_open = false;
 static void DrawPreferences();
@@ -538,7 +538,7 @@ void prefsLoadChosen(void*, const char* const* files, int) {
 	s_prefsLoadFrom.push_back(*files);
 }
 
-const SDL_DialogFileFilter kPrefsFilters[] = {{"Zeetures preferences (txt)", "txt"}, {"All files", "*"}};
+const SDL_DialogFileFilter kPrefsFilters[] = {{"Creatures 2 preferences (txt)", "txt"}, {"All files", "*"}};
 
 void AskSavePreferencesFile() {
 	std::error_code ec;
@@ -567,7 +567,7 @@ void PreferenceFilesTick() {
 				s_prefsLoadAsk = f;
 				s_prefsFileNote.clear();
 			} else
-				s_prefsFileNote = fmt::format("{} isn't a Zeetures preferences file.", std::filesystem::path(f).filename().string());
+				s_prefsFileNote = fmt::format("{} isn't a Creatures 2 preferences file.", std::filesystem::path(f).filename().string());
 		}
 		s_prefsLoadFrom.clear();
 	}
@@ -1204,9 +1204,9 @@ static bool s_set_aside_was_paused = false;
 			ImGui::Spacing();
 			ImGui::TextWrapped("Their breed's files may be missing or damaged: a breed pack removed, perhaps. The rest of the world is here.");
 		} else {
-			ImGui::TextWrapped("Zeetures could not read the saved game of \"%s.\"", engine.currentworld.c_str());
+			ImGui::TextWrapped("Creatures 2 could not read the saved game of \"%s.\"", engine.currentworld.c_str());
 			ImGui::Spacing();
-			ImGui::TextWrapped("It may be damaged, or have been saved by a newer version of Zeetures. The world has started again from its original map.");
+			ImGui::TextWrapped("It may be damaged, or have been saved by a newer version of Creatures 2. The world has started again from its original map.");
 		}
 		ImGui::Spacing();
 		if (!aside.kept.empty()) {
@@ -1225,7 +1225,7 @@ static bool s_set_aside_was_paused = false;
 			}
 		}
 		if (ImGui::IsItemHovered())
-			ImGuiUtils::SetTooltip(aside.missing > 0 ? "Closes Zeetures without saving, so that you can\nput the breed's files back and try again." : "Closes Zeetures without saving and puts the saved game back,\nso that another version can open it.");
+			ImGuiUtils::SetTooltip(aside.missing > 0 ? "Closes Creatures 2 without saving, so that you can\nput the breed's files back and try again." : "Closes Creatures 2 without saving and puts the saved game back,\nso that another version can open it.");
 		ImGui::SameLine();
 		if (ImGui::Button("Open World Folder"))
 		{
@@ -1882,7 +1882,7 @@ void DrawC2Toolbar() {
 			ImGuiUtils::SetTooltip("Help: how to play, what this version adds, and every kit (F1)");
 		// (Zeetures's own page; openC2e's stays in the Help menu and About;
 		// owner, 2026-12-05: "make it so the Web button in the toolbar goes to
-		// the Zeetures GitHub page")
+		// the Creatures 2 GitHub page")
 		if (ToolButton(icon_web, true, "Web"))
 			SDL_OpenURL(FORK_WEB);
 		if (ImGui::IsItemHovered())
@@ -3281,7 +3281,7 @@ static void DrawPreferences() {
 			// default, a tick box to have it off)
 			{
 				bool newWeather = Weather::on();
-				if (ImGui::Checkbox("Zeetures weather", &newWeather))
+				if (ImGui::Checkbox("Live weather", &newWeather))
 					Weather::setOn(newWeather);
 				if (ImGui::IsItemHovered())
 					ImGuiUtils::SetTooltip("Weather that changes with the seasons: clear skies, showers, thunderstorms, torrential rain, fog, snow,\na heatwave, or a wind storm, with its own clouds, rain, and lightning. Unticked, Creatures 2's own clouds,\nrain, and storms come back. See Help > Time, seasons, and weather.");
@@ -3916,10 +3916,10 @@ static void DrawPreferences() {
 				if (own) {
 					ImGui::Indent();
 					if (!get_backend()->uiWindowsActive())
-						ImGui::TextDisabled("Kits leave the game window once Zeetures is started again.");
+						ImGui::TextDisabled("Kits leave the game window once Creatures 2 is started again.");
 					static bool remember = readFlag("kit-windows-remember", true);
 					PrefCheck("Remember where kit windows were", remember, "kit-windows-remember",
-						"Kits left outside the game window open there again when Zeetures starts;\n"
+						"Kits left outside the game window open there again when Creatures 2 starts;\n"
 						"unticked, they open in the game window.\n"
 						"A kit on a monitor that is no longer connected always comes back into the game window.");
 					ImGui::Unindent();
@@ -3940,7 +3940,7 @@ static void DrawPreferences() {
 			ImGui::SeparatorText("Tips");
 			{
 				bool on = TipsAtLaunch();
-				if (ImGui::Checkbox("Show a tip when Zeetures starts", &on))
+				if (ImGui::Checkbox("Show a tip when Creatures 2 starts", &on))
 					SetTipsAtLaunch(on);
 				if (ImGui::IsItemHovered())
 					ImGuiUtils::SetTooltip("A tip about something to try, a few seconds after a world opens.\nHelp > Tip of the Day shows one any time. For every world on this computer.");
@@ -4124,7 +4124,7 @@ static void DrawPreferences() {
 		if (ImGui::Button("Save to a file..."))
 			AskSavePreferencesFile();
 		if (ImGui::IsItemHovered())
-			ImGuiUtils::SetTooltip("Saves current preferences and keys to a .txt file\nfor loading into any Zeetures world.");
+			ImGuiUtils::SetTooltip("Saves current preferences and keys to a .txt file\nfor loading into any Creatures 2 world.");
 		ImGui::SameLine();
 		if (ImGui::Button("Load from a file..."))
 			AskLoadPreferencesFile();

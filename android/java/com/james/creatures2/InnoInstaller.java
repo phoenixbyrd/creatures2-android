@@ -85,8 +85,8 @@ public final class InnoInstaller {
         List<Job> jobs = buildJobs(parsed);
         if (jobs.isEmpty())
             throw new IOException("That installer contains no files to unpack. "
-                    + "Is it the GOG Windows installer (.exe) for Creatures Exodus "
-                    + "or Creatures: The Albian Years?");
+                    + "Is it the GOG Windows installer (.exe) for "
+                    + "Creatures: The Albian Years?");
 
         long total = 0;
         for (Job j : jobs)
@@ -240,8 +240,8 @@ public final class InnoInstaller {
         String s = new String(field, 0, end, "ISO-8859-1");
         if (!s.contains("Inno Setup"))
             throw new IOException("That file doesn't look like an Inno Setup installer. "
-                    + "Pick the GOG Windows installer (.exe) for Creatures Exodus, "
-                    + "or the Linux installer (.sh).");
+                    + "Pick the GOG Windows installer (.exe) for Creatures: "
+                    + "The Albian Years, or the Linux installer (.sh).");
         if (s.contains("ISX") || s.contains("Extensions"))
             throw new IOException("That installer was made with an Inno Setup variant "
                     + "this app can't unpack (" + s.trim() + ").");
@@ -324,8 +324,8 @@ public final class InnoInstaller {
                 throw new IOException("That looks like a setup-0.bin data part, not the "
                         + "installer itself. Pick the setup_....exe file instead.");
             throw new IOException("That file doesn't look like a Windows installer (.exe). "
-                    + "Pick the GOG Windows installer for Creatures Exodus, "
-                    + "or the Linux installer (.sh).");
+                    + "Pick the GOG Windows installer for Creatures: "
+                    + "The Albian Years, or the Linux installer (.sh).");
         }
 
         // Pre-5.1.5: "Inno" magic at 0x30 pointing at the offset table.
@@ -343,8 +343,8 @@ public final class InnoInstaller {
             return readOffsetTable(raf, resourceOffset);
 
         throw new IOException("That .exe doesn't look like an Inno Setup installer, "
-                + "so it can't be unpacked here. GOG's Windows installers for "
-                + "Creatures Exodus are Inno Setup packages (setup_creatures3_....exe).");
+                + "so it can't be unpacked here. GOG's Windows installer for "
+                + "Creatures: The Albian Years is an Inno Setup package.");
     }
 
     private static long[] readOffsetTable(RandomAccessFile raf, long pos) throws IOException {

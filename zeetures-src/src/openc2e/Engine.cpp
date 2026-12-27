@@ -4734,7 +4734,7 @@ bool Engine::initialSetup() {
 		cmdline_bootstrap = {Openc2eImgui::WorldFile(w->dir).string()};
 		fmt::print("* World: {}\n", currentworld);
 		// (C2: this fork's name, Zeetures; owner, 2026-11-15)
-		get_backend()->setWindowTitle(currentworld + " - " + (version == 1 ? "Creatures" : "Zeetures"));
+		get_backend()->setWindowTitle(currentworld + " - " + (version == 1 ? "Creatures" : "Creatures 2"));
 	}
 
 	MapEdits::setRecording(false); // (nothing a load does is noted: MapEdits.h)
