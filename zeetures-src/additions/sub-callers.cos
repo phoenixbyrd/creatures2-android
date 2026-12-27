@@ -1,0 +1,181 @@
+* Callers for the submarine (openc2e Creatures 2 project, our own script;
+* the game's own caller picture). Run by openc2e after the world loads
+* (Additions folder); made anew each load.
+*
+* The submarine (vehicle 3 1 2) had no callers: it moved only by its own two
+* arrow buttons, each a fixed leg from each stop (owner, 2026-11-19, night:
+* "add the style of caller ... and I would like that to call the submarine
+* from its current stopped position"; then "make three"). Its stops are its
+* OV00: 0 the west dock (in the sea cave under the stalactites), 1 the
+* airlock (the tunnel under the seabed), 2 the east dock. Its activate 1
+* goes on round the loop (0 to 1, 1 to 2, 2 to 0) and activate 2 back the
+* other way (0 to 2, 2 to 1, 1 to 0), so every stop is one leg from every
+* other. It is taken to be docked when it is still and at the dock its OV00
+* names (west: left x under 6120, top above 850; airlock: left x 6400-6520,
+* top below 1200; east: left x over 7100, top above 860).
+*
+* Its scripts clear its ATTR 4 (activateable) while it travels and set it
+* again when it docks; Home's submarine was docked at the airlock with ATTR
+* 8, without it (a save mid-trip, likely), so its own arrows did nothing and
+* the next trip's "subv attr 4" would have cleared another bit. Its ATTR
+* is set to its docked value at load (below).
+*
+* A caller at each stop (2 2 223 west, 224 airlock, 225 east; the game's
+* capsule caller picture, lbtn, as the lifts' callers; OV01 its stop): a
+* press, by the hand or a creature, brings the submarine to its stop from
+* wherever it is docked, by the one leg that goes there; while it is
+* travelling, or already there, nothing happens. Docked means still, at a
+* dock, and activateable again (ATTR 4): its trip script sets that last,
+* so a press while it is still at a dock but its script is still running
+* (fading in, or waiting to leave the airlock) does nothing.
+*   west    x 6280, on the sea-cave walkway's floor (y 892), on the cave wall
+*           right of the docked submarine (the owner's spot)
+*   airlock x 6422, in the chamber between its west door and the docked
+*           submarine, on the floor (about 1446)
+*   east    x 7235, on the back wall of the berth's cave, on its floor (906)
+*           (owner, 2026-11-20: at 7386 the rock in front of the dock, 1 0 0
+*           at plane 8999, hid it); the docked submarine (x 7155-7377, y
+*           815-981) stands in front of this wall and covers it: the
+*           caller is hidden only while the submarine is here, when it has
+*           nothing to do
+* All three at plane -1 (owner, 2026-11-20): behind creatures (1500) and
+* beneath the submarine (0), in front of the background and bushes (-10);
+* they were at 5000, as the lifts' callers are. The airlock one moved 6 px
+* east, clear of the airlock door (2 9 7, plane 1000, to x 6421).
+* A submarine away from its docks at load is set at the dock it last
+* stopped at, still (owner's screencast, 2026-11-20: saved on its way
+* between docks, it lost the script that stops it at the next turn, and
+* kept its speed west through the rock and across the world; Home's save
+* had it at 384,935 moving -10). No script of its is running at load, so
+* it is stopped wherever it is. OV00 names its last stop: 0 west (top-left
+* 6065,790), 2 east (7155,815); the airlock (1) needs its drain run, so
+* the west dock instead. Its riders come with it (the cabin keeps them in).
+enum 3 1 2
+  setv velx 0 setv vely 0
+  setv var3 -1
+  doif posl lt 6120 and post lt 850 setv var3 0 endi
+  doif posl gt 6400 and posl lt 6520 and post gt 1200 setv var3 1 endi
+  doif posl gt 7100 and post lt 860 setv var3 2 endi
+  doif var3 eq -1
+    doif ov00 eq 2
+      setv var1 7155 setv var2 815
+    else
+      setv var1 6065 setv var2 790 setv ov00 0
+    endi
+    subv var1 posl subv var2 post mvby var1 var2
+    part 4 pose 0 part 5 pose 0
+  endi
+* Its ATTR (and the airlock doors', 2 9 7 and 2 9 8) set as the game's
+* Eden world has them while it is docked: 12 (container, activateable),
+* the doors 4 (owner, 2026-11-21: it fell off the screen at launch). Its
+* trip scripts take 4 from its ATTR and the doors' at the start and add it
+* back at the end, by arithmetic; a creature's push part-way through a trip
+* restarted the trip (the engine now refuses that, as it refuses the hand),
+* each restart took 4 more, and Home's submarine had run down to -68 (every
+* bit set: it suffered physics and fell through the world), the doors to
+* -60. No trip is running at load, so these are its docked values.
+  setv attr 12
+next
+enum 2 9 7 setv attr 4 next
+enum 2 9 8 setv attr 4 next
+* The submarine in front of creatures (owner, 2026-11-20): plane 1600, over
+* creatures' 1500 (it was at 0); its riders are drawn at its plane plus its
+* cabin's (1), so they stay in front of its hull, and the front scenery
+* (the airlock's front, 8999; fish, 7000) stays in front of it.
+enum 3 1 2 plne 1600 next
+enum 2 2 223 kill targ next
+enum 2 2 224 kill targ next
+enum 2 2 225 kill targ next
+inst new: simp lbtn 6 0 -1 0 setv cls2 2 2 223 setv attr 4 bhvr 1 0 pose 0 setv ov01 0 mvto 6280 812 slow
+inst new: simp lbtn 6 0 -1 0 setv cls2 2 2 224 setv attr 4 bhvr 1 0 pose 0 setv ov01 1 mvto 6422 1366 slow
+inst new: simp lbtn 6 0 -1 0 setv cls2 2 2 225 setv attr 4 bhvr 1 0 pose 0 setv ov01 2 mvto 7235 826 slow
+
+scrp 2 2 223 1
+  pose 5 snde but2
+  setv var0 ov01
+  enum 3 1 2
+    setv var3 -1
+    setv var4 attr andv var4 4
+    doif velx eq 0 and vely eq 0 and var4 ne 0
+      doif posl lt 6120 and post lt 850 setv var3 0 endi
+      doif posl gt 6400 and posl lt 6520 and post gt 1200 setv var3 1 endi
+      doif posl gt 7100 and post lt 860 setv var3 2 endi
+    endi
+    doif var3 eq ov00 and ov00 ne var0
+      setv var2 ov00 addv var2 1 modv var2 3
+      doif var2 eq var0
+        mesg writ targ 0
+      else
+        mesg writ targ 1
+      endi
+    endi
+  next
+  wait 20 pose 0 setv actv 0
+endm
+scrp 2 2 223 2
+  mesg writ ownr 0
+  setv actv 0
+endm
+scrp 2 2 223 0
+  setv var0 0
+endm
+
+scrp 2 2 224 1
+  pose 5 snde but2
+  setv var0 ov01
+  enum 3 1 2
+    setv var3 -1
+    setv var4 attr andv var4 4
+    doif velx eq 0 and vely eq 0 and var4 ne 0
+      doif posl lt 6120 and post lt 850 setv var3 0 endi
+      doif posl gt 6400 and posl lt 6520 and post gt 1200 setv var3 1 endi
+      doif posl gt 7100 and post lt 860 setv var3 2 endi
+    endi
+    doif var3 eq ov00 and ov00 ne var0
+      setv var2 ov00 addv var2 1 modv var2 3
+      doif var2 eq var0
+        mesg writ targ 0
+      else
+        mesg writ targ 1
+      endi
+    endi
+  next
+  wait 20 pose 0 setv actv 0
+endm
+scrp 2 2 224 2
+  mesg writ ownr 0
+  setv actv 0
+endm
+scrp 2 2 224 0
+  setv var0 0
+endm
+
+scrp 2 2 225 1
+  pose 5 snde but2
+  setv var0 ov01
+  enum 3 1 2
+    setv var3 -1
+    setv var4 attr andv var4 4
+    doif velx eq 0 and vely eq 0 and var4 ne 0
+      doif posl lt 6120 and post lt 850 setv var3 0 endi
+      doif posl gt 6400 and posl lt 6520 and post gt 1200 setv var3 1 endi
+      doif posl gt 7100 and post lt 860 setv var3 2 endi
+    endi
+    doif var3 eq ov00 and ov00 ne var0
+      setv var2 ov00 addv var2 1 modv var2 3
+      doif var2 eq var0
+        mesg writ targ 0
+      else
+        mesg writ targ 1
+      endi
+    endi
+  next
+  wait 20 pose 0 setv actv 0
+endm
+scrp 2 2 225 2
+  mesg writ ownr 0
+  setv actv 0
+endm
+scrp 2 2 225 0
+  setv var0 0
+endm

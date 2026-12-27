@@ -1,0 +1,29 @@
+* The submarine rescued swimmers (openc2e Creatures 2 project, our own
+* script); it no longer does (owner, 2026-12-15: "make it so the submarine
+* doesn't sweep up creatures anymore": they swim now). Only the watcher is
+* removed, from worlds saved with it; what follows says what it did.
+* Run by openc2e after the world loads (Additions folder); safe to repeat.
+*
+* Owner, 2026-11-17 (picture submarine-rescue-path.webp): while the
+* submarine is moving along its path, it should scoop up any creature that
+* is under water anywhere near it and deliver it safely out of the water.
+*
+* The submarine (vehicle 3 1 2) runs between its docks: from the east dock
+* (x 7150-7160, top 810-820) down to a top of 935, west along the sea
+* above the seabed to x 6065, and up to the west dock (top 790); from
+* there down the shaft and east through the tunnel under the seabed (top
+* 1255) to its dock below (x 6465, the airlock, drained as it docks); and
+* back. It moves 5-10 px a tick and its box is 222 x 166. It lets its
+* passengers out at each dock, onto dry floor (NOTES: "Submarine").
+*
+* A watcher (2 1 162, every 2 ticks) looks at the submarine. While it is
+* moving (any speed), every live creature wholly under the waterline (top
+* below y 710: not one in a boat or on a dock, though the sea's rooms
+* start about 30 px above the waterline drawn) in a water room with its
+* middle within 200 px of the submarine's box (and not in the air from a
+* sea jump pad, OV95) is drawn toward the submarine's middle, 16-24 px a
+* step in each direction (moved by script, so no fall to learn from), and
+* once its middle is inside the box the submarine takes it aboard (GPAS:
+* the engine puts it in the cabin). It rides to the next dock and is let
+* out there with everyone else.
+enum 2 1 162 kill targ next

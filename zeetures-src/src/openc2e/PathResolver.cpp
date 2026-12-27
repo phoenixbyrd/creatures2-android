@@ -1,0 +1,537 @@
+/*
+ *  PathResolver.cpp
+ *  openc2e
+ *
+ *  This library is free software; you can redistribute it and/or
+ *  modify it under the terms of the GNU Lesser General Public
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
+ *
+ *  This library is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ *  Lesser General Public License for more details.
+ *
+ */
+
+#include "PathResolver.h"
+#include "DataFolder.h"
+
+#include <SDL3/SDL_filesystem.h>
+
+#include "C1Layer.h"
+#include "Engine.h"
+#include "madeart/MadeArt.h"
+#include "World.h"
+#include "caosValue.h"
+#include "common/Ascii.h"
+#include "common/Exception.h"
+#include "common/case_insensitive_filesystem.h"
+#include "common/io/FileReader.h"
+#include "common/io/FileWriter.h"
+#include "common/wildcard_match.h"
+#include "creatures/TestCreatures.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <assert.h>
+#include <filesystem>
+#include <fmt/core.h>
+#include <string>
+#include <system_error>
+#include <unordered_map>
+#include <vector>
+
+#ifdef _WIN32
+#include <shlobj.h>
+#include <windows.h>
+#else
+#include <pwd.h> // getpwuid
+#include <sys/types.h> // passwd*
+#include <unistd.h> // getuid
+#endif
+
+namespace fs = std::filesystem;
+
+DataDirectory::DataDirectory(fs::path main_)
+	: main(main_) {
+}
+
+std::vector<DataDirectory> data_directories;
+
+std::vector<fs::path> getMainDirectories() {
+	std::vector<fs::path> result;
+	for (auto& d : data_directories) {
+		result.push_back(d.main);
+	}
+	return result;
+}
+
+enum FileDirectory {
+	DIRECTORY_MAIN,
+	DIRECTORY_BACKGROUNDS,
+	DIRECTORY_BODY_DATA,
+	DIRECTORY_BOOTSTRAP,
+	DIRECTORY_CATALOGUE,
+	DIRECTORY_CREATURE_GALLERIES,
+	DIRECTORY_EXPORTED_CREATURES,
+	DIRECTORY_GENETICS,
+	DIRECTORY_IMAGES,
+	DIRECTORY_JOURNAL,
+	DIRECTORY_OVERLAY_DATA,
+	DIRECTORY_AGENTS,
+	DIRECTORY_SOUNDS,
+	DIRECTORY_USERS,
+	DIRECTORY_WORLDS
+};
+
+static const fs::path& nonempty_or(const fs::path& first, const fs::path& second) {
+	if (!first.empty()) {
+		return first;
+	}
+	return second;
+}
+
+static fs::path getDirectory(const DataDirectory& d, FileDirectory type) {
+	switch (type) {
+		case DIRECTORY_MAIN: return d.main;
+		case DIRECTORY_BACKGROUNDS: return nonempty_or(d.backgrounds, d.main / "Backgrounds");
+		case DIRECTORY_BODY_DATA: return nonempty_or(d.body_data, d.main / "Body Data");
+		case DIRECTORY_BOOTSTRAP: return nonempty_or(d.bootstrap, d.main / "Bootstrap");
+		case DIRECTORY_CATALOGUE: return nonempty_or(d.catalogue, d.main / "Catalogue");
+		case DIRECTORY_CREATURE_GALLERIES: return nonempty_or(d.creature_galleries, d.main / "Creature Galleries");
+		case DIRECTORY_EXPORTED_CREATURES: {
+			if (engine.gametype == "sm") {
+				return nonempty_or(d.exported_creatures, d.main / "Exported Creatures");
+			}
+			return nonempty_or(d.exported_creatures, d.main / "My Creatures");
+		}
+		case DIRECTORY_GENETICS: return nonempty_or(d.genetics, d.main / "Genetics");
+		case DIRECTORY_IMAGES: return nonempty_or(d.images, d.main / "Images");
+		case DIRECTORY_JOURNAL: return nonempty_or(d.journal, d.main / "Journal");
+		case DIRECTORY_OVERLAY_DATA: return nonempty_or(d.overlay_data, d.main / "Overlay Data");
+		case DIRECTORY_AGENTS: {
+			if (engine.gametype == "sm") {
+				return nonempty_or(d.agents, d.main / "Resource Files");
+			}
+			return nonempty_or(d.agents, d.main / "My Agents");
+		}
+		case DIRECTORY_SOUNDS: return nonempty_or(d.sounds, d.main / "Sounds");
+		case DIRECTORY_USERS: return nonempty_or(d.users, d.main / "Users");
+		case DIRECTORY_WORLDS: return nonempty_or(d.worlds, d.main / "My Worlds");
+	}
+}
+
+static fs::path findFile(FileDirectory type, fs::path name) {
+	// openc2e: pictures and body data in the user data folder's "Overrides"
+	// folder (Overrides/Images, Overrides/Body Data) take the place of the
+	// game's own files of the same name (the female ettin's head, rebuilt on
+	// the player's machine from their male ettin's: owner, 2026-11-10). The
+	// user data folder itself is searched last, so a same-named file there
+	// was never used.
+	if (type == DIRECTORY_IMAGES || type == DIRECTORY_BODY_DATA) {
+		static const DataDirectory overrides(getUserDataDir() / "Overrides");
+		std::error_code err;
+		fs::path resolved = case_insensitive_filesystem::canonical(getDirectory(overrides, type) / name, err);
+		if (!err)
+			return resolved;
+	}
+	// Zeetures: body data made from the game's own (madeart/: the female
+	// ettin's head, the Golden Desert norns' head seating), in place of the
+	// game's file of the same name
+	if (type == DIRECTORY_BODY_DATA) {
+		fs::path made = MadeArt::bodyDataFile(name.filename().string());
+		if (!made.empty())
+			return made;
+	}
+	// (and the same files asked for from the main folder, "Images/<name>",
+	// as the kits do)
+	if (type == DIRECTORY_MAIN) {
+		auto first = name.begin();
+		if (first != name.end() && (*first == "Images" || *first == "Body Data")) {
+			std::error_code err;
+			fs::path resolved = case_insensitive_filesystem::canonical(getUserDataDir() / "Overrides" / name, err);
+			if (!err)
+				return resolved;
+		}
+	}
+	// TODO: check user directory before or after data directories?
+	for (auto d : data_directories) {
+		std::error_code err;
+		fs::path resolved = case_insensitive_filesystem::canonical(getDirectory(d, type) / name, err);
+		if (!err) {
+			return resolved;
+		}
+	}
+	// the pictures (and sounds) of the Breed Builder's test creatures (TestCreatures.h),
+	// under slots no breed uses
+	if (type == DIRECTORY_IMAGES || type == DIRECTORY_BODY_DATA || (type == DIRECTORY_SOUNDS && !data_directories.empty())) {
+		static const DataDirectory tests(TestCreatures::pictures());
+		std::error_code err;
+		fs::path resolved = case_insensitive_filesystem::canonical(getDirectory(tests, type) / name, err);
+		if (!err)
+			return resolved;
+	}
+	return {};
+}
+
+static std::vector<fs::path> findByWildcard(FileDirectory type, fs::path wild) {
+	std::vector<fs::path> results;
+	// TODO: check user directory before or after data directories?
+	// (the subfolder is added for every data directory: this used to strip it
+	// from the pattern after the first, so files in the user data folder's
+	// Objects folder were never found)
+	const fs::path subdir = wild.parent_path();
+	const std::string pattern = wild.filename().string();
+	for (auto d : data_directories) {
+		auto dirname = getDirectory(d, type);
+		if (!subdir.empty())
+			dirname /= subdir;
+		for (const auto& entry : case_insensitive_filesystem::directory_iterator(dirname)) {
+			if (wildcard_match_ignore_case(pattern, entry.lexically_relative(dirname).string())) {
+				results.push_back(entry);
+			}
+		}
+	}
+	return results;
+}
+
+fs::path findMainDirectoryFile(fs::path path) {
+	return findFile(DIRECTORY_MAIN, path);
+}
+
+fs::path findBackgroundFile(fs::path path) {
+	return findFile(DIRECTORY_BACKGROUNDS, path);
+}
+
+fs::path findBodyDataFile(fs::path path) {
+	return findFile(DIRECTORY_BODY_DATA, path);
+}
+
+fs::path findCatalogueFile(fs::path path) {
+	return findFile(DIRECTORY_CATALOGUE, path);
+}
+
+fs::path findCobFile(fs::path path) {
+	if (engine.version == 2) {
+		return findFile(DIRECTORY_MAIN, fs::path("Objects") / path);
+	} else {
+		return findFile(DIRECTORY_MAIN, path);
+	}
+}
+
+fs::path findGeneticsFile(fs::path path) {
+	return findFile(DIRECTORY_GENETICS, path);
+}
+
+// Zeetures's own sprites for its world additions (the repository's
+// art/sprites, drawn from scratch; owner, 2026-11-15: the same world on any
+// machine) ship beside the program in "zeetures-art". They are looked for
+// after the player's and the game's own folders, so a picture of the same
+// name there wins.
+static fs::path zeeturesArtDirectory() {
+	static fs::path dir = [] {
+#ifdef __ANDROID__
+		// SDL_GetBasePath is "./" on Android; the app extracts its art
+		// to $HOME/zeetures-art (HOME is /sdcard/Zeetures, set by the
+		// Android host before the native thread starts)
+		const char* home = getenv("HOME");
+		return home ? fs::path(home) / "zeetures-art" : fs::path();
+#else
+		const char* base = SDL_GetBasePath();
+		return base ? fs::path(base) / "zeetures-art" : fs::path();
+#endif
+	}();
+	return dir;
+}
+
+fs::path findGameImageFile(fs::path path) {
+	if (data_directories.empty())
+		return {};
+	std::error_code err;
+	fs::path resolved = case_insensitive_filesystem::canonical(getDirectory(data_directories.front(), DIRECTORY_IMAGES) / path, err);
+	return err ? fs::path() : resolved;
+}
+
+fs::path findImageFile(fs::path path) {
+	fs::path found = findFile(DIRECTORY_IMAGES, path);
+	if (found.empty() && engine.version == 2 && !zeeturesArtDirectory().empty()) {
+		std::error_code ec;
+		fs::path ours = case_insensitive_filesystem::canonical(zeeturesArtDirectory() / path.filename(), ec);
+		if (!ec && fs::exists(ours, ec))
+			return ours;
+	}
+	return found;
+}
+
+// a file of Zeetures's own art by its path under zeetures-art (e.g.
+// eemfoo/ef-joke.spr: third-party Creatures 1 objects' own pictures, which
+// the player's Creatures 1 does not have; C1Layer.cpp c1Frames)
+fs::path findZeeturesArtFile(fs::path relative) {
+	if (zeeturesArtDirectory().empty())
+		return {};
+	std::error_code ec;
+	fs::path ours = case_insensitive_filesystem::canonical(zeeturesArtDirectory() / relative, ec);
+	return !ec && fs::exists(ours, ec) ? ours : fs::path();
+}
+
+bool isZeeturesObjectFile(const fs::path& path) {
+	if (zeeturesArtDirectory().empty())
+		return false;
+	return path.lexically_normal().parent_path() == (zeeturesArtDirectory() / "objects").lexically_normal();
+}
+
+fs::path findJournalFile(fs::path path) {
+	return findFile(DIRECTORY_JOURNAL, path);
+}
+
+fs::path findOverlayDataFile(fs::path path) {
+	return findFile(DIRECTORY_OVERLAY_DATA, path);
+}
+
+fs::path findSoundFile(fs::path path) {
+	// Zeetures's own sounds (the temple bell, zbel.wav) ship beside its art,
+	// looked for after the player's and the game's own, as images are
+	fs::path found = findFile(DIRECTORY_SOUNDS, path);
+	if (found.empty() && engine.version == 2 && !zeeturesArtDirectory().empty()) {
+		std::error_code ec;
+		fs::path ours = case_insensitive_filesystem::canonical(zeeturesArtDirectory() / path.filename(), ec);
+		if (!ec && fs::exists(ours, ec))
+			return ours;
+	}
+	// Old Albia's objects play their C1 sounds (the harp, drum, trumpet,
+	// jukebox and the rest), which C2's Sounds folder mostly lacks: those come
+	// from the player's own Creatures 1 folder, the one Old Albia is drawn
+	// from, and nothing is bundled (owner, 2026-12-05: "do an audit on the
+	// sound effects of all objects--many are not producing any, such as the
+	// trumpet, harp, drums, and jukebox")
+	if (found.empty() && engine.version == 2 && !C1Layer::folder().empty()) {
+		std::error_code ec;
+		fs::path theirs = case_insensitive_filesystem::canonical(C1Layer::folder() / "Sounds" / path.filename(), ec);
+		if (!ec && fs::exists(theirs, ec))
+			return theirs;
+	}
+	return found;
+}
+
+fs::path getCurrentWorldJournalPath(fs::path filename) {
+	if (!fs::exists(getUserDataDir() / "Journal")) {
+		fs::create_directory(getUserDataDir() / "Journal");
+	}
+	return getUserDataDir() / "Journal" / filename;
+}
+
+fs::path getMainJournalPath(fs::path filename) {
+	if (!fs::exists(getUserDataDir() / "Journal")) {
+		fs::create_directory(getUserDataDir() / "Journal");
+	}
+	return getUserDataDir() / "Journal" / filename;
+}
+
+fs::path getOtherWorldJournalPath(fs::path) {
+	// TODO
+	throw Exception("getOtherWorldJournalPath not implemented");
+}
+
+FileWriter createUserBackgroundFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Backgrounds";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserBodyDataFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Body Data";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserCatalogueFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Catalogue";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserGeneticsFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Genetics";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserImageFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Images";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserOverlayDataFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Overlay Data";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+FileWriter createUserSoundFile(fs::path name) {
+	fs::path dir = getUserDataDir() / "Sounds";
+	fs::create_directory(dir);
+	return case_insensitive_filesystem::create_file(dir / name);
+}
+
+std::vector<fs::path> findAgentFiles(fs::path wild) {
+	return findByWildcard(DIRECTORY_AGENTS, wild);
+}
+
+std::vector<fs::path> findCobFiles(fs::path wild) {
+	if (engine.version == 2) {
+		auto found = findByWildcard(DIRECTORY_MAIN, fs::path("Objects") / wild);
+		// and Zeetures's own (zeetures-art/objects: the Doozer, owner
+		// 2026-12-12), unless the player's or the game's folder has one of
+		// the same name
+		std::error_code ec;
+		const fs::path ours = zeeturesArtDirectory() / "objects";
+		if (!zeeturesArtDirectory().empty() && fs::is_directory(ours, ec)) {
+			const std::string ext = to_ascii_lowercase(wild.extension().string());
+			for (auto& e : fs::directory_iterator(ours, ec)) {
+				if (to_ascii_lowercase(e.path().extension().string()) != ext)
+					continue;
+				const std::string fn = to_ascii_lowercase(e.path().filename().string());
+				bool have = false;
+				for (auto& f : found)
+					have = have || to_ascii_lowercase(f.filename().string()) == fn;
+				if (!have)
+					found.push_back(e.path());
+			}
+		}
+		return found;
+	} else {
+		return findByWildcard(DIRECTORY_MAIN, wild);
+	}
+}
+
+std::vector<fs::path> findGeneticsFiles(fs::path wild) {
+	return findByWildcard(DIRECTORY_GENETICS, wild);
+}
+
+std::vector<fs::path> findJournalFiles(fs::path wild) {
+	return findByWildcard(DIRECTORY_JOURNAL, wild);
+}
+
+std::vector<fs::path> findSoundFiles(fs::path wild) {
+	return findByWildcard(DIRECTORY_SOUNDS, wild);
+}
+
+fs::path getUserDataDir() {
+	if (data_directories.size() == 0) {
+		throw Exception("Can't get user data directory when there are no data directories");
+	}
+	return data_directories.back().main;
+}
+
+std::vector<fs::path> getCatalogueDirectories() {
+	std::vector<fs::path> result;
+	for (auto d : data_directories) {
+		result.push_back(getDirectory(d, DIRECTORY_CATALOGUE));
+	}
+	return result;
+}
+
+fs::path getWorldSwitcherBootstrapDirectory() {
+	assert(data_directories.size() > 0);
+	auto directory = getDirectory(data_directories[0], DIRECTORY_BOOTSTRAP);
+
+	std::error_code err;
+	auto bootstrap = case_insensitive_filesystem::canonical(directory / "000 Switcher", err);
+	if (!err) {
+		return bootstrap;
+	}
+	bootstrap = case_insensitive_filesystem::canonical(directory / "000_Switcher", err);
+	if (!err) {
+		return bootstrap;
+	}
+	bootstrap = case_insensitive_filesystem::canonical(directory / "Startup", err);
+	if (!err) {
+		return bootstrap;
+	}
+	throw Exception("couldn't find '000 Switcher' or 'Startup' bootstrap directory");
+}
+
+std::vector<fs::path> getBootstrapDirectories() {
+	std::vector<fs::path> result;
+
+	for (size_t i = 0; i < data_directories.size(); ++i) {
+		if (engine.eame_variables[fmt::format("engine_no_auxiliary_bootstrap_{}", i)] != caosValue(0)) {
+			// skip this one! this is how Docking Station undocked worlds work
+			continue;
+		}
+		auto bootstrap = getDirectory(data_directories[i], DIRECTORY_BOOTSTRAP);
+		for (auto d : case_insensitive_filesystem::directory_iterator(bootstrap)) {
+			fs::path s = to_ascii_lowercase(fs::path(d).filename().string());
+			if (s == "000 switcher" || s == "000_switcher" || s == "startup") {
+				continue;
+			}
+			if (!fs::is_directory(d)) {
+				continue;
+			}
+			result.push_back(d);
+		}
+	}
+	std::sort(result.begin(), result.end());
+	return result;
+}
+
+fs::path homeDirectory() {
+	fs::path p;
+
+#ifndef _WIN32
+	char* envhome = getenv("HOME");
+	if (envhome)
+		p = fs::path(envhome);
+	if ((!envhome) || (!fs::is_directory(p)))
+		p = fs::path(getpwuid(getuid())->pw_dir);
+	if (!fs::is_directory(p)) {
+		fmt::print(stderr, "Can't work out what your home directory is, giving up and using /tmp for now.\n");
+		p = fs::path("/tmp"); // sigh
+	}
+#else
+	// (the wide version: a Documents folder whose name has letters outside
+	// the system's code page, a user name in Greek, say, was mangled)
+	wchar_t szPath[MAX_PATH];
+	SHGetSpecialFolderPathW(NULL, szPath, CSIDL_PERSONAL, TRUE);
+
+	p = fs::path(szPath);
+	if (!fs::exists(p) || !fs::is_directory(p))
+		throw Exception("Windows reported that your My Documents folder is at '" + DataFolder::utf8(p) + "' but there's no directory there!");
+#endif
+
+	return p;
+}
+
+fs::path storageBaseDirectory() {
+	// main storage dir: the usual place, the folder the player chose, or
+	// zeetures-data beside the program (DataFolder.h)
+	fs::path p = DataFolder::base();
+	if (p.empty())
+		p = DataFolder::usualBase(); // (throws if there is no home folder)
+	std::error_code ec;
+	if (!fs::exists(p, ec)) {
+		// a chosen folder is never made again here: gone while Zeetures runs
+		// (a drive taken out), a fresh one would be taken for it next time
+		const DataFolder::Where w = DataFolder::where();
+		if (w != DataFolder::Where::USUAL && w != DataFolder::Where::USUAL_THIS_TIME)
+			throw Exception("Your Zeetures folder " + DataFolder::utf8(p) + " is not there any more (was its drive taken out?). Put it back and start Zeetures again.");
+		fs::create_directories(p);
+	} else if (!fs::is_directory(p, ec))
+		throw Exception("Your openc2e data directory " + DataFolder::utf8(p) + " is a file, not a directory. That's bad.");
+	return p;
+}
+
+fs::path storageDirectory() {
+	fs::path p = storageBaseDirectory();
+
+	// game-specific storage dir
+	p = p / engine.getGameName();
+	if (!fs::exists(p))
+		fs::create_directory(p);
+	else if (!fs::is_directory(p))
+		throw Exception("Your openc2e game data directory " + p.string() + " is a file, not a directory. That's bad.");
+
+	return p;
+}

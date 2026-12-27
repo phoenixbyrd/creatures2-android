@@ -1,0 +1,11 @@
+build/
+out/
+.vs/
+.vscode/
+.cache/
+
+# Misc debris
+.*.sw?
+*~
+.DS_Store
+build-fast/

@@ -1,0 +1,19 @@
+* Eggs hatch wherever they lie (openc2e Creatures 2 project, our own script;
+* owner, 2026-11-11). script-patches.txt keeps a dropped egg's timer
+* running; this starts again the timers of norn eggs dropped before that
+* (their timers were stopped). Every norn egg that has not hatched gets its
+* timer set again at every load (a running timer only loses part of one
+* step; CARR cannot be asked here, as it reads the script's owner). Eggs in
+* water hatch there too, unless Preferences > World says they wait for dry
+* land, as in C2 (Breeding.h).
+* any world: it changes objects by kind, not Eden's map, so it runs on every
+* world (other Additions run only on worlds started from Eden.sfc).
+* (Each at its own time, 300-900 ticks, owner, 2026-12-14: with all set to
+* 600 they checked the limit on one tick, and with the world full, kept
+* checking together, 1200 ticks apart, until a place opened for all.)
+enum 2 5 2
+  doif pose lt 7
+    rndv var0 300 900
+    tick var0
+  endi
+next

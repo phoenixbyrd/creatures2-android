@@ -1,0 +1,23 @@
+# Signing keys — never commit
+*.keystore
+*.jks
+
+# Build output
+build-android/
+build-android-config.log
+android/build/
+android/lib/
+android/assets/
+*.apk
+*.aab
+*.log
+imgui.ini
+
+# Game data — bring your own copy
+Creatures2/
+My Worlds/
+*.sfc
+
+# Misc
+.vidframes/
+__pycache__/

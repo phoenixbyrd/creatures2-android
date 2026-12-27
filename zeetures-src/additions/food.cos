@@ -1,0 +1,1255 @@
+* Food for the hungry corners (openc2e Creatures 2 project, our own script
+* and our own art). Ideas from JayD's "Plato Project" (Creatures 2 COB):
+* a bush whose fruit follows the season (his Cornucopia Bush) and hidden
+* patches that keep regrowing the game's berries; none of his files are
+* used. Sprites zfbs (the bush, one picture per season) and zfrt (four
+* fruits, each bud, half-grown, ripe, overripe, then ripe and overripe
+* lying on the ground) are drawn by art/fruitbush.py (the bush in four looks: zfbs, zfbm,
+* zfbv, zfbw), and its sea look (zfbk, a kelp clump) and sea fruits
+* (zfrk) by art/seaplant.py.
+* Run by openc2e after the world loads (Additions folder); everything here
+* is made anew each load, so the script is safe to repeat.
+
+* The seasonal fruit bush (2 4 141). It is kept between sessions (OV99 =
+* 7461 asks openc2e's world save to keep it). OV00 is its stage (0 seedling,
+* 1 young, 2 full) and OV01 its age in 25-second steps: young after about
+* 25 minutes, full after about an hour. Its picture is stage * 4 + season.
+* Young bushes carry up to three fruits, full ones six, and a new bud comes
+* every step while there is room (owner, 2026-11-16, "more food": Home's
+* 150 creatures were starving at about 15 fruits a minute from 15 bushes;
+* it was two and four, half the steps); a fruit grows on the
+* bush from a green bud and drops when ripe. OV02 is the bush's look, made
+* to suit where it grows (0 mossy green, sprite zfbs; 1 machine-cave teal
+* and rust, zfbm; 2 volcanic ember-red, zfbv; 3 warm-rock bronze, zfbw; 4 desert sage,
+* zfbd; 5 the sea, a kelp clump, zfbk, whose fruit are sea fruit, zfrk:
+* sea grapes, kelp pod, sea plum, frost pearl);
+* its fruit carries it, so a seedling takes its parent's look, except in
+* the volcano (x 6400 on, below y 1780), where it is always volcanic, and
+* under water, where it is always kelp (owner, 2026-11-11: a bush had
+* seeded on the sea floor); a sea fruit that comes ashore grows a mossy
+* bush.
+* OV03 = 2 marks this version (full-grown 156 x 108). OV07 is its form: 0
+* the full bush, 1 compact (108 x 80, zfc*, potted zfq*), 2 slender (56 x
+* 118, zfn*, potted zfo*), for places too small for the full one (fruit
+* places and how many it carries in the bud routine below).
+* OV05 = 1: standing in a pot (a built floor, not earth).
+scrp 2 4 141 9
+  addv ov01 1
+  doif ov00 eq 0
+    doif ov01 ge 60 setv ov00 1 endi
+  endi
+  doif ov00 eq 1
+    doif ov01 ge 150 setv ov00 2 endi
+  endi
+  setv var8 ov00 mulv var8 4 addv var8 sean pose var8
+  * the soil (the nutrient cycle; owner, 2026-11-17: "modestly"): each
+  * step the bush earns growth (OV06), and a bud for each 100, by how much
+  * richer or poorer the room's minerals are than its usual level (INTR
+  * less INTB, which the soil keeps within 25; owner, 2026-12-14, the
+  * buffered soil): 125 on usual ground (what nearly every room gave
+  * before, by INTR 0-50 and up: 75-125), up to 150 where things have died
+  * and enriched it, down to 100 where bushes have drawn it down; each bud
+  * draws one unit of inorganic nutrient up. A potted bush (OV05 = 1, on decks
+  * and ledges) grows in its pot's soil at the pace it always had (100).
+  setv var1 intr subv var1 intb addv var1 50
+  doif var1 gt 75 setv var1 75 endi
+  doif var1 lt 25 setv var1 25 endi
+  doif ov05 eq 1 setv var1 25 endi
+  addv ov06 75 addv ov06 var1
+  doif ov06 ge 100 subv ov06 100 gsub bud endi
+  targ ownr
+  doif ov06 ge 100 subv ov06 100 gsub bud endi
+  stop
+subr bud
+  targ ownr
+  * how many fruit it carries at once (OV07 is its form: 0 the full bush,
+  * 1 compact, 2 slender): full 3 young and 6 grown, compact 2 and 4,
+  * slender 1 and 3
+  setv var9 ov00 mulv var9 3
+  doif ov07 eq 1 setv var9 ov00 mulv var9 2 endi
+  doif ov07 eq 2 setv var9 ov00 mulv var9 3 divv var9 2 endi
+  setv var0 0
+  esee 2 25 141 addv var0 1 next
+  esee 2 25 142 addv var0 1 next
+  esee 2 25 143 addv var0 1 next
+  esee 2 25 144 addv var0 1 next
+  doif var0 lt var9
+    setv var1 0
+    doif var1 eq 0
+      * somewhere in the crown, over the leaves (measured on the pictures
+      * of all four looks in every season: the crown is a dome, so the
+      * height range depends on how far across; young bushes are smaller
+      * and lower; the smaller forms below)
+      setv var3 0 setv var5 0
+      doif ov07 eq 0
+        doif ov00 eq 2
+          rndv var3 20 116
+          doif var3 lt 40 rndv var5 47 55 endi
+          doif var3 ge 40
+            doif var3 lt 52 rndv var5 36 54 endi
+          endi
+          doif var3 ge 52
+            doif var3 lt 88 rndv var5 29 56 endi
+          endi
+          doif var3 ge 88
+            doif var3 lt 104 rndv var5 43 59 endi
+          endi
+          doif var3 ge 104 rndv var5 47 65 endi
+        else
+          rndv var3 68 76 rndv var5 52 72
+        endi
+      endi
+      * the compact bush (108 x 80; measured the same way on all its looks
+      * and seasons, plain and potted alike: a pot hangs below the picture)
+      doif ov07 eq 1
+        doif ov00 eq 2
+          rndv var3 11 76
+          doif var3 lt 23 rndv var5 30 39 endi
+          doif var3 ge 23
+            doif var3 lt 35 rndv var5 26 39 endi
+          endi
+          doif var3 ge 35
+            doif var3 lt 59 rndv var5 21 40 endi
+          endi
+          doif var3 ge 59
+            doif var3 lt 71 rndv var5 30 40 endi
+          endi
+          doif var3 ge 71 rndv var5 33 44 endi
+        else
+          rndv var3 38 50 rndv var5 34 50
+        endi
+      endi
+      * the slender bush (56 x 118): a narrow crown up its top half
+      doif ov07 eq 2
+        doif ov00 eq 2
+          rndv var3 5 24
+          doif var3 lt 13 rndv var5 8 40 endi
+          doif var3 ge 13
+            doif var3 lt 17 rndv var5 6 56 endi
+          endi
+          doif var3 ge 17 rndv var5 6 24 endi
+        else
+          rndv var3 17 20 rndv var5 78 90
+        endi
+      endi
+      setv var2 posl addv var2 var3
+      setv var4 post addv var4 var5
+      setv var6 sean mulv var6 6
+      setv var7 sean addv var7 141
+      setv var9 ov02
+      * a rust kelp's (OV08 1: the flooded volcano's, volcano-waterlocks.cos)
+      * look like the sea's fruit and are the volcano's in all else (owner,
+      * 2026-12-16): 12 here, then OV02 2 and OV08 1 on the fruit
+      doif ov08 eq 1 setv var9 12 endi
+      * fruit draw just in front of their bush (OV04 is the bush's plane;
+      * 1400 for a bush from before planes were kept)
+      setv var8 1400
+      doif ov04 ne 0 setv var8 ov04 addv var8 1 endi
+      inst
+      doif var9 eq 5
+        new: simp zfrk 6 var6 var8 0
+      else
+        doif var9 eq 12
+          new: simp zfrk 6 var6 var8 0
+        else
+          new: simp zfrt 6 var6 var8 0
+        endi
+      endi
+      setv cls2 2 25 var7
+      setv attr 0
+      bhvr 0 0
+      setv ov02 var9
+      doif ov02 eq 12 setv ov02 2 setv ov08 1 endi
+      mvto var2 var4
+      tick 600
+      slow
+      targ ownr
+      doif ov05 ne 1
+        doif intr gt 0 subv intr 1 endi
+      endi
+    endi
+  endi
+  retn
+endm
+
+* A fruit's life (pictures: 0 bud, 1 half-grown, 2 ripe, 3 overripe; 4
+* and 5 are ripe and overripe lying on the ground, see event 6 below):
+* it swells on the bush, drops when ripe, goes overripe on the ground, and
+* rots (2 25 149, below). Our bushes do not spread (owner, 2026-12-04).
+scrp 2 25 141 9
+  doif pose eq 0
+    pose 1 tick 600
+  else
+    doif pose eq 1
+      * ripe: it drops, and creatures may eat it
+      pose 2 setv attr 195 bhvr 0 64 setv accg 3 setv rest 30 setv grav 1 tick 6000
+    else
+      * overripe, lying as it was (2 ripe -> 3; 4 ripe on the ground -> 5)
+      setv var9 0
+      doif pose eq 2 pose 3 tick 3000 setv var9 1 endi
+      doif pose eq 4 pose 5 tick 3000 setv var9 1 endi
+      doif var9 eq 0
+        * rotten: another object takes its place (the new picture's bottom
+        * where the old one's was)
+        setv var1 0
+        doif ov02 eq 5 addv var1 4 endi
+        doif ov08 eq 1 addv var1 4 endi
+        mulv var1 2
+        setv var2 posl setv var3 post setv var4 ov02
+        inst new: simp zfrr 2 var1 1400 0
+        setv cls2 2 25 149
+        setv attr 195 bhvr 0 64
+        setv accg 3 setv rest 30
+        setv ov00 141 setv ov03 var4 setv ov01 0
+        mvto var2 var3 setv grav 1
+        tick 900
+        slow
+        kill ownr
+      endi
+    endi
+  endi
+endm
+scrp 2 25 142 9
+  doif pose eq 0
+    pose 1 tick 600
+  else
+    doif pose eq 1
+      * ripe: it drops, and creatures may eat it
+      pose 2 setv attr 195 bhvr 0 64 setv accg 3 setv rest 30 setv grav 1 tick 6000
+    else
+      * overripe, lying as it was (2 ripe -> 3; 4 ripe on the ground -> 5)
+      setv var9 0
+      doif pose eq 2 pose 3 tick 3000 setv var9 1 endi
+      doif pose eq 4 pose 5 tick 3000 setv var9 1 endi
+      doif var9 eq 0
+        * rotten: another object takes its place (the new picture's bottom
+        * where the old one's was)
+        setv var1 1
+        doif ov02 eq 5 addv var1 4 endi
+        doif ov08 eq 1 addv var1 4 endi
+        mulv var1 2
+        setv var2 posl setv var3 post setv var4 ov02
+        inst new: simp zfrr 2 var1 1400 0
+        setv cls2 2 25 149
+        setv attr 195 bhvr 0 64
+        setv accg 3 setv rest 30
+        setv ov00 142 setv ov03 var4 setv ov01 0
+        mvto var2 var3 setv grav 1
+        tick 900
+        slow
+        kill ownr
+      endi
+    endi
+  endi
+endm
+scrp 2 25 143 9
+  doif pose eq 0
+    pose 1 tick 600
+  else
+    doif pose eq 1
+      * ripe: it drops, and creatures may eat it
+      pose 2 setv attr 195 bhvr 0 64 setv accg 3 setv rest 30 setv grav 1 tick 6000
+    else
+      * overripe, lying as it was (2 ripe -> 3; 4 ripe on the ground -> 5)
+      setv var9 0
+      doif pose eq 2 pose 3 tick 3000 setv var9 1 endi
+      doif pose eq 4 pose 5 tick 3000 setv var9 1 endi
+      doif var9 eq 0
+        * rotten: another object takes its place (the new picture's bottom
+        * where the old one's was)
+        setv var1 2
+        doif ov02 eq 5 addv var1 4 endi
+        doif ov08 eq 1 addv var1 4 endi
+        mulv var1 2
+        setv var2 posl setv var3 post setv var4 ov02
+        inst new: simp zfrr 2 var1 1400 0
+        setv cls2 2 25 149
+        setv attr 195 bhvr 0 64
+        setv accg 3 setv rest 30
+        setv ov00 143 setv ov03 var4 setv ov01 0
+        mvto var2 var3 setv grav 1
+        tick 900
+        slow
+        kill ownr
+      endi
+    endi
+  endi
+endm
+scrp 2 25 144 9
+  doif pose eq 0
+    pose 1 tick 600
+  else
+    doif pose eq 1
+      * ripe: it drops, and creatures may eat it
+      pose 2 setv attr 195 bhvr 0 64 setv accg 3 setv rest 30 setv grav 1 tick 6000
+    else
+      * overripe, lying as it was (2 ripe -> 3; 4 ripe on the ground -> 5)
+      setv var9 0
+      doif pose eq 2 pose 3 tick 3000 setv var9 1 endi
+      doif pose eq 4 pose 5 tick 3000 setv var9 1 endi
+      doif var9 eq 0
+        * rotten: another object takes its place (the new picture's bottom
+        * where the old one's was)
+        setv var1 3
+        doif ov02 eq 5 addv var1 4 endi
+        doif ov08 eq 1 addv var1 4 endi
+        mulv var1 2
+        setv var2 posl setv var3 post setv var4 ov02
+        inst new: simp zfrr 2 var1 1400 0
+        setv cls2 2 25 149
+        setv attr 195 bhvr 0 64
+        setv accg 3 setv rest 30
+        setv ov00 144 setv ov03 var4 setv ov01 0
+        mvto var2 var3 setv grav 1
+        tick 900
+        slow
+        kill ownr
+      endi
+    endi
+  endi
+endm
+
+* Rotten fruit (2 25 149; owner, 2026-11-21: "given that rotten fruit
+* spreads disease, should we consider whether the fruits from the plants we
+* made should have a rotten state--and sprite set?"). Pictures zfrr
+* (art/rottenfruit.py): kind * 2 (the sea's fruits from 4), rotten then
+* collapsed. OV00 is the fruit it was, OV03 its bush's look (not OV02, which
+* would make a volcanic one the healing fruit to the mind). It lies for five
+* steps of 900 ticks (about seven and a half minutes), giving the room one
+* organic nutrient a step, as the game's own fruit gives five when it rots:
+* the soil is fed, and the germs that live in rotting food. Then it is gone.
+* (Until 2026-12-04 a rotten fruit now and then sprouted a seedling bush
+* where it lay; the owner asked that our bushes no longer spread, so none
+* does. Bushes that sprouted before then stay.)
+scrp 2 25 149 9
+  addv ov01 1
+  addv ontr 1
+  doif ov01 eq 3 pose 1 endi
+  doif ov01 ge 5
+    kill ownr
+  endi
+endm
+* Eating one: it feeds nothing, and the belly hurts at once (18, Pain
+* Increase) so it is learned; it may also bring the illness that lives in
+* rotting food (Disease::ateRotten).
+scrp 2 25 149 12
+  snde chwp
+  stim writ from 0 255 0 0 18 120 19 60 0 0 0 0
+  kill ownr
+endm
+
+* When a falling fruit hits the floor (event 6, collision) it lies on its
+* side: pictures 4 and 5. The round sunplum's are the same as upright.
+scrp 2 25 141 6
+  doif pose eq 2 pose 4 endi
+  doif pose eq 3 pose 5 endi
+endm
+scrp 2 25 142 6
+  doif pose eq 2 pose 4 endi
+  doif pose eq 3 pose 5 endi
+endm
+scrp 2 25 143 6
+  doif pose eq 2 pose 4 endi
+  doif pose eq 3 pose 5 endi
+endm
+scrp 2 25 144 6
+  doif pose eq 2 pose 4 endi
+  doif pose eq 3 pose 5 endi
+endm
+
+* The fruits. Eating one gives its own mix (chemicals: 36 pleasure-need
+* decrease, 37 hunger decrease, 70 glucose, 73 starch, 74 fat, 79 protein,
+* 97 water, 150 vitamin E, 151 vitamin C); an overripe one gives about
+* half. A volcanic bush's fruit (OV02 2) also gives EDTA (157):
+* heavy metals (140) are made from radiation over 48 and barely decay, and
+* EDTA, which nothing else in the world gives, is all that removes them,
+* one for one; it does nothing else in the standard genomes (owner,
+* 2026-11-21: "should the food growing in the volcano provide EDTA?"). It
+* also gives Pain Decrease (35), 60 ripe and 30 overripe: heavy metals are
+* felt as pain (Exposure.cpp), and the relief has to be felt at once for a
+* poisoned creature to learn the place (12 game days in a Home copy without
+* it: no pull toward the volcano at all). After a while a fruit goes overripe, and later rots away.
+* Spring: dewberries, light and juicy. (Until 2026-11-22 the spring and summer
+* fruits gave only glucose, 60 and 90, where a fruit of the game gives 100
+* starch, each worth 12: hatchlings ate dozens and starved; reported by
+* players. Now about 1,500 and 1,800 (protein aside), still the lightest: autumn
+* about 3,100, winter 5,900.)
+scrp 2 25 141 12
+  snde chwp
+  * ripe (pictures 2 and 4) gives the full mix
+  setv var0 pose doif var0 gt 3 subv var0 2 endi
+  doif var0 le 2
+    stim writ from 30 255 0 0 37 60 70 60 97 60 151 50
+    stim writ from 0 255 0 0 73 90 74 6 79 10 0 0
+  else
+    stim writ from 30 255 0 0 37 30 70 30 97 30 151 20
+    stim writ from 0 255 0 0 73 45 74 3 79 5 0 0
+  endi
+  * a volcanic bush's fruit also gives EDTA (157), the only cure for heavy
+  * metals, which radiation by the volcano builds up, and soothes their pain
+  * at once (35, Pain Decrease) so the place where it was eaten is felt to
+  * help (owner, 2026-11-21)
+  doif ov02 eq 2
+    doif var0 le 2
+      stim writ from 0 255 0 0 157 60 35 60 0 0 0 0
+    else
+      stim writ from 0 255 0 0 157 30 35 30 0 0 0 0
+    endi
+  endi
+  kill ownr
+endm
+* Summer: sunplums, sweet.
+scrp 2 25 142 12
+  snde chwp
+  * ripe (pictures 2 and 4) gives the full mix
+  setv var0 pose doif var0 gt 3 subv var0 2 endi
+  doif var0 le 2
+    stim writ from 30 255 0 0 37 80 70 90 97 40 36 40
+    stim writ from 0 255 0 0 73 110 74 6 79 10 0 0
+  else
+    stim writ from 30 255 0 0 37 40 70 45 97 20 36 20
+    stim writ from 0 255 0 0 73 55 74 3 79 5 0 0
+  endi
+  * a volcanic bush's fruit also gives EDTA (157), the only cure for heavy
+  * metals, which radiation by the volcano builds up, and soothes their pain
+  * at once (35, Pain Decrease) so the place where it was eaten is felt to
+  * help (owner, 2026-11-21)
+  doif ov02 eq 2
+    doif var0 le 2
+      stim writ from 0 255 0 0 157 60 35 60 0 0 0 0
+    else
+      stim writ from 0 255 0 0 157 30 35 30 0 0 0 0
+    endi
+  endi
+  kill ownr
+endm
+* Autumn: emberpears, starchy.
+scrp 2 25 143 12
+  snde chwp
+  * ripe (pictures 2 and 4) gives the full mix
+  setv var0 pose doif var0 gt 3 subv var0 2 endi
+  doif var0 le 2
+    stim writ from 30 255 0 0 37 90 73 110 74 30 150 30
+  else
+    stim writ from 30 255 0 0 37 45 73 55 74 15 150 15
+  endi
+  * a volcanic bush's fruit also gives EDTA (157), the only cure for heavy
+  * metals, which radiation by the volcano builds up, and soothes their pain
+  * at once (35, Pain Decrease) so the place where it was eaten is felt to
+  * help (owner, 2026-11-21)
+  doif ov02 eq 2
+    doif var0 le 2
+      stim writ from 0 255 0 0 157 60 35 60 0 0 0 0
+    else
+      stim writ from 0 255 0 0 157 30 35 30 0 0 0 0
+    endi
+  endi
+  kill ownr
+endm
+* Winter: frostnuts, rich and long-lasting.
+scrp 2 25 144 12
+  snde chwp
+  * ripe (pictures 2 and 4) gives the full mix
+  setv var0 pose doif var0 gt 3 subv var0 2 endi
+  doif var0 le 2
+    stim writ from 30 255 0 0 37 80 74 90 79 90 73 40
+  else
+    stim writ from 30 255 0 0 37 40 74 45 79 45 73 20
+  endi
+  * a volcanic bush's fruit also gives EDTA (157), the only cure for heavy
+  * metals, which radiation by the volcano builds up, and soothes their pain
+  * at once (35, Pain Decrease) so the place where it was eaten is felt to
+  * help (owner, 2026-11-21)
+  doif ov02 eq 2
+    doif var0 le 2
+      stim writ from 0 255 0 0 157 60 35 60 0 0 0 0
+    else
+      stim writ from 0 255 0 0 157 30 35 30 0 0 0 0
+    endi
+  endi
+  kill ownr
+endm
+
+* Berry shrubs (2 4 142; owner, 2026-11-09). The red berries (the game's
+* own, 2 25 11) used to come from hidden patches (after JayD's), with
+* nothing to show where, and with no timer of their own they never rotted:
+* carried off, they lay about for good, and some landed inside the rock by
+* the glass dome. Now each place has a shrub of our own (berrybush.py: zbrd
+* in the dome's garden, zbrp potted on the bamboo walkway in the east caves; one
+* picture per season). Every 60 seconds it takes the season's picture and,
+* if fewer than five berries are near, hangs one more in its crown. The
+* berries carry the game's own timer script (tick 300): they hang, fall
+* (at once in spring and summer, after a few minutes in autumn and
+* winter) and rot about ten minutes later unless a creature is carrying
+* one.
+scrp 2 4 142 9
+  pose sean
+  setv var0 0
+  esee 2 25 11 addv var0 1 next
+  doif var0 lt 5
+    setv var2 posl rndv var3 18 66 addv var2 var3
+    setv var4 post rndv var3 6 26 addv var4 var3
+    inst
+    new: simp bery 1 4 0 0
+    setv cls2 2 25 11
+    setv attr 195
+    bhvr 0 64
+    setv accg 3
+    setv rest 30
+    mvto var2 var4
+    setv grav 0
+    tick 300
+    slow
+  endi
+  * berries that ended up inside the rock between the far-east deck and
+  * the dome (x 7934-8143, above the deck) go
+  enum 2 25 11
+    doif posl gt 7930 doif posr lt 8147 doif post gt 690 doif posb lt 1168 kill targ endi endi endi endi
+  next
+endm
+
+* clear what an earlier load made (the bushes are kept by the world save,
+* so they stay; fruit on them regrows)
+* No bush in a lift's shaft (owner, 2026-11-19): ones that seeded there
+* before the fruit learned not to sprout in shafts go, judged by their
+* middle against each lift's span and stops (bushes no longer sprout at all).
+enum 2 4 141
+  setv var2 0
+  setv var3 posl addv var3 posr divv var3 2
+  doif var3 ge 1534 doif var3 le 1637 doif posb ge 89 doif posb le 971 setv var2 1 endi endi endi endi
+  doif var3 ge 1546 doif var3 le 1649 doif posb ge 1245 doif posb le 2153 setv var2 1 endi endi endi endi
+  doif var3 ge 2334 doif var3 le 2458 doif posb ge 715 doif posb le 1705 setv var2 1 endi endi endi endi
+  doif var3 ge 3188 doif var3 le 3312 doif posb ge 1034 doif posb le 2000 setv var2 1 endi endi endi endi
+  doif var3 ge 3526 doif var3 le 3650 doif posb ge 1294 doif posb le 2265 setv var2 1 endi endi endi endi
+  doif var3 ge 4172 doif var3 le 4275 doif posb ge 342 doif posb le 1165 setv var2 1 endi endi endi endi
+  doif var3 ge 4549 doif var3 le 4673 doif posb ge 1826 doif posb le 2259 setv var2 1 endi endi endi endi
+  doif var3 ge 5116 doif var3 le 5240 doif posb ge 1364 doif posb le 1862 setv var2 1 endi endi endi endi
+  doif var3 ge 5705 doif var3 le 5829 doif posb ge 1607 doif posb le 2259 setv var2 1 endi endi endi endi
+  doif var3 ge 5759 doif var3 le 5862 doif posb ge 211 doif posb le 1179 setv var2 1 endi endi endi endi
+  doif var3 ge 2220 doif var3 le 2324 doif posb ge 1898 doif posb le 2325 setv var2 1 endi endi endi endi
+  doif var3 ge 302 doif var3 le 406 doif posb ge 1264 doif posb le 1845 setv var2 1 endi endi endi endi
+  doif var3 ge 60 doif var3 le 164 doif posb ge 784 doif posb le 1507 setv var2 1 endi endi endi endi
+  doif var3 ge 7525 doif var3 le 7629 doif posb ge 442 doif posb le 2156 setv var2 1 endi endi endi endi
+  doif var3 ge 8118 doif var3 le 8222 doif posb ge 1053 doif posb le 1849 setv var2 1 endi endi endi endi
+  doif var3 ge 1320 doif var3 le 1479 doif posb ge 1049 doif posb le 1845 setv var2 1 endi endi endi endi
+  doif var2 eq 1 kill targ endi
+next
+enum 2 1 141 kill targ next
+enum 2 25 141 kill targ next
+enum 2 25 142 kill targ next
+enum 2 25 143 kill targ next
+enum 2 25 144 kill targ next
+enum 2 25 149 kill targ next
+
+* No bush on the water's surface (owner, 2026-11-18: a bush had sprouted
+* from a fruit floating on the sea by the boats). A bush, not potted, whose
+* base has a sea room's top near it (from 45 px above to 12 below) is
+* removed (and bushes no longer sprout).
+enum 2 4 141
+  doif ov05 ne 1
+    setv var7 posl addv var7 posr divv var7 2
+    setv var6 0 setv var5 0
+    reps 400
+      doif room var6 4 eq 2
+        doif room var6 0 le var7
+          doif room var6 2 ge var7
+            setv var8 room var6 1 subv var8 posb
+            doif var8 gt -45
+              doif var8 lt 12 setv var5 1 endi
+            endi
+          endi
+        endi
+      endi
+      addv var6 1
+    repe
+    doif var5 eq 1 kill targ endi
+  endi
+next
+
+* Sea plants (owner, 2026-11-11). A bush standing in water is made again
+* as kelp (the sea look), in place, its stage, age and picture kept; one
+* that seeded on the sea floor by the submarine's dock arm, which hid part
+* of it, grows instead on the open sea floor to the west, where the three
+* clams lay (owner's choice; picture's top-left at 6592, 1004, its holdfast
+* on the floor at y 1111); the clams make room, below.
+* (Not in the volcano, below its upper rooms: when Flood Volcano v2.0 fills
+* it, its bushes become rust kelp instead, volcano-waterlocks.cos.)
+reps 20
+  setv var0 0
+  enum 2 4 141
+    doif rtyp eq 2
+      doif ov02 ne 5
+        setv var5 1
+        doif posl gt 6400 doif post gt 1780 setv var5 0 endi endi
+        doif var5 eq 1
+          setv var0 1 setv var1 posl setv var2 post setv var3 ov00 setv var4 ov01 setv var6 pose
+        endi
+      endi
+    endi
+  next
+  doif var0 eq 1
+    enum 2 4 141
+      doif posl eq var1
+        doif post eq var2 kill targ endi
+      endi
+    next
+    doif var1 gt 6950
+      doif var1 lt 7200
+        doif var2 gt 850
+          doif var2 lt 1050
+            setv var1 6592 setv var2 1004
+          endi
+        endi
+      endi
+    endi
+    inst
+    new: simp zfbk 12 0 -10 0
+    setv cls2 2 4 141 setv attr 0 setv rnge 150
+    setv ov00 var3 setv ov01 var4 setv ov02 5 setv ov03 2 setv ov04 -10 setv ov99 7461
+    mvto var1 var2 pose var6 tick 250
+    slow
+  endi
+repe
+
+* And one kelp clump there in every world, from the start (owner,
+* 2026-11-26: "why is the seaweed fruit-bearing plant not in there? please
+* make sure that defaults to all new worlds"): before, kelp grew only where
+* a bush happened to seed on the sea floor. Planted full-grown, in the sea
+* look (OV02 5, zfbk), if none stands at its place.
+setv var0 0
+enum 2 4 141
+  doif posl eq 6592
+    doif post eq 1004 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfbk 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6592 1004 setv ov00 2 setv ov01 150 setv ov02 5 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* The world's three clams (2 19 3) on the open sea floor west of the
+* planter (x 6618-6746) make room for the kelp: each load (the world file
+* puts them back) they are set a little to the west, in the same
+* overlapping row (x 6420-6552), on the sandy slope by the mooring rope,
+* clear of the purple shell.
+setv var0 6420
+enum 2 19 3
+  doif posl gt 6580
+    doif posl lt 6780
+      doif posb gt 1080
+        doif posb lt 1140
+          mvto var0 1000
+          setv vely 1
+          addv var0 34
+        endi
+      endi
+    endi
+  endi
+next
+
+* the bushes, standing on the floor at each hungry spot, in the look that
+* suits the place (x, floor y, look): 5900/2255 east caves, mossy; 6400/2240 east caves, machine cave; 6900/2198 by the volcano; 7500/2151 in the volcano; 7300/906 upper east, warm rock; 7600/906 upper east, warm rock; 8150/1304 far east platform, amber lamp; 8100/1845 far east, beside the volcano.
+* A bush picture's base is 107 px below its top, 78 px in. Planted
+* full-grown, once: after that the world save keeps them, with any that
+* have sprouted since. Bushes from before this version (no OV03 = 2,
+* smaller pictures) are replaced.
+enum 2 4 141 doif ov03 ne 2 kill targ endi next
+* Bushes are drawn behind everything else (plane -10, kept in OV04), so
+* machines that share their spot (the submarine's dock, lifts, the
+* genetics machine), all at plane 0 plus their parts' offsets, stand in
+* front of them. A bush from before that is made again in place, its
+* look, stage, age and picture kept.
+* Bushes put in front on purpose (plane 1000: the corridor and far west
+* workshop bushes) are left as they are.
+reps 40
+  setv var0 0
+  enum 2 4 141
+    doif ov04 ne -10
+      doif ov04 ne 1000
+        setv var0 1 setv var1 posl setv var2 post setv var3 ov00 setv var4 ov01
+        setv var5 ov02 setv var6 pose
+      endi
+    endi
+  next
+  doif var0 eq 1
+    enum 2 4 141
+      doif ov04 ne -10
+        doif ov04 ne 1000
+          doif posl eq var1
+            doif post eq var2 kill targ endi
+          endi
+        endi
+      endi
+    next
+    inst
+    doif var5 eq 0 new: simp zfbs 12 0 -10 0 endi
+    doif var5 eq 1 new: simp zfbm 12 0 -10 0 endi
+    doif var5 eq 2 new: simp zfbv 12 0 -10 0 endi
+    doif var5 eq 3 new: simp zfbw 12 0 -10 0 endi
+    doif var5 eq 4 new: simp zfbd 12 0 -10 0 endi
+    doif var5 eq 5 new: simp zfbk 12 0 -10 0 endi
+    setv cls2 2 4 141 setv attr 0 setv rnge 150
+    setv ov00 var3 setv ov01 var4 setv ov02 var5 setv ov03 2 setv ov04 -10 setv ov99 7461
+    mvto var1 var2 pose var6 tick 250
+    slow
+  endi
+repe
+* Bushes on built platforms (the submarine dock and upper-east ledge, the
+* amber-lamp deck, the volcano lift platform) stand in a copper planter
+* (sprites zfpw/zfpv, 128 px tall: same crown, 20 px higher; OV05 = 1).
+* One planted before that is made again in its pot.
+setv var0 0
+enum 2 4 141
+  doif posl eq 7222
+    doif post eq 799
+      doif ov05 ne 1 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 7222 779 pose var6 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 7522
+    doif post eq 799
+      doif ov05 ne 1 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 7522 779 pose var6 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 8072
+    doif post eq 1197
+      doif ov05 ne 1 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 8072 1177 pose var6 tick 250 slow
+endi
+* (it was first put at 5520/2135, on the old floor line that rose above
+* the planks; one put there moves down onto the planks)
+enum 2 4 141 doif posl eq 5520 doif post eq 2135 mvto 5520 2157 endi endi next
+* The east caves' bush (5822/2148) stood behind the doghouse (owner,
+* 2026-11-09): it goes onto the boardwalk over the pool to the left, in a
+* copper planter (zfps, mossy look), its right edge short of the bamboo lift
+* (5520/2157 on the planks, room 44's floor now flat at 2285 there). No sprouting on the
+* boardwalk or in the pool below it.
+setv var0 0
+enum 2 4 141
+  doif posl eq 5822
+    doif post eq 2148 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfps 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 5520 2157 pose var6 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 8022
+    doif post eq 1738
+      doif ov05 ne 1 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfpv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 8022 1718 pose var6 tick 250 slow
+endi
+* Moved out from behind things (owner, 2026-11-09): six bushes were hidden
+* or out of place. The submarine dock's (7222/779, behind the docked sub)
+* goes to the right end of the upper-east deck, past the lift cables (7582/779, 8 px left of first placed: it hung over the deck's edge, owner; left of the caller a foreground rock pillar hides it); the deck's own
+* (7522/779, behind the lift's cables) to the long platform right of that
+* lift (7640/1198, room 156, floor 1326); the amber-lamp deck's (8072/1177,
+* behind its caller and the lift) to the left of the caller (7912/1177); the
+* volcano's (7422/2044, behind the lift's cables and a crucible) along the
+* black rocks to 7640/2051 (floor about 2158 there). The volcano lift
+* platform's potted one (8022/1718, behind the lift cage; the platform has
+* no other room) comes down to the volcano floor at 7860/2054 out of its pot
+* (zfbv, volcanic look). A bush that sprouted in the grendel egg chamber
+* (x 6900-7230, y 1150-1360: among the eggs, and in the volcanic look) is
+* removed; none sprout there now. Stage, age and picture are kept.
+enum 2 4 141
+  doif posl eq 7222 doif post eq 779 mvto 7582 779 endi endi
+  doif posl eq 7590 doif post eq 779 mvto 7582 779 endi endi
+  doif posl eq 7522 doif post eq 779 mvto 7640 1198 endi endi
+  doif posl eq 8072 doif post eq 1177 mvto 7912 1177 endi endi
+  doif posl eq 7422 doif post eq 2044 mvto 7640 2051 endi endi
+  doif posl gt 6900 doif posl lt 7230 doif posb gt 1150 doif posb lt 1360 kill targ endi endi endi endi
+* (an unpotted bush on the deck by the upper-east lift, x 7220-7940: one
+* sprouted from a fallen fruit between its two potted ones and settled with
+* its feet at 1343, below the deck's floor (1326), past the sprouting check,
+* which then stopped at 1335; owner, 2026-11-14, "awkward")
+  doif ov05 ne 1 doif posl gt 7220 doif posl lt 7940 doif posb gt 1290 doif posb lt 1365 kill targ endi endi endi endi endi
+next
+setv var0 0
+enum 2 4 141
+  doif posl eq 8022
+    doif post eq 1718 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov05 0 setv ov99 7461 mvto 7860 2054 pose var6 tick 250 slow
+endi
+setv var0 0 enum 2 4 141 addv var0 1 next
+doif var0 eq 0
+  inst new: simp zfps 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5520 2157 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfbm 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6322 2133 setv ov00 2 setv ov01 150 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6822 2091 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7640 2051 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7582 779 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7640 1198 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7912 1177 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7860 2054 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* Two bushes in the desert above the incubator (owner, 2026-11-08), where the
+* removed cacti stood, in the desert look (zfbd, OV02 = 4): centred at x 5000
+* and 5370 on the sand (y 584 and 578). Planted full-grown wherever one is
+* missing, so worlds that already have bushes get them too.
+setv var0 0
+enum 2 4 141
+  doif posl eq 4922
+    doif post eq 477 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfbd 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 4922 477 setv ov00 2 setv ov01 150 setv ov02 4 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 5292
+    doif post eq 471 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfbd 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5292 471 setv ov00 2 setv ov01 150 setv ov02 4 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* Two bushes at the cave lift's stops (owner chose both from the mock-ups,
+* 2026-11-14: food-bushes-cave-lift-mockups.png). 20-30 hungry creatures
+* crowded the cave lift (3 2 3), riding between its two stops, neither with
+* any food: the glass greenhouse above (room 93, floor 2149) gets a mossy
+* bush between its two creeping plants (2 4 5 at x 1902-1990 and
+* 2247-2335), clear of the lift (x 2220); the treasure cave below (room
+* 100, floor 2321) a warm-rock one in front of the big gold pot, clear of
+* the lift's call button (2 2 2 at x 2143-2175). Planted full-grown wherever
+* one is missing.
+setv var0 0
+enum 2 4 141
+  doif posl eq 1993
+    doif post eq 2042 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfbs 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 1993 2042 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+* The gold-pot bush stands in a planter (owner, 2026-11-20, a marked
+* screenshot: "this bush should be potted"): zfpw, 20 px taller, so its top
+* is at 2194 and its base where it was. One planted bare before is made
+* again in its pot, keeping its stage, age and picture.
+setv var0 0
+enum 2 4 141
+  doif posl eq 1972
+    doif post eq 2214
+      setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 setv ov00 var3 setv ov01 var4 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 mvto 1972 2194 pose var6 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 1972
+    doif post eq 2194 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 1972 2194 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov05 1 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* Four bushes where hungry creatures gathered with no food in reach (owner
+* chose them from the mock-ups, 2026-11-16: bush-spots-mockup2.png and
+* bush-workshop-pot.png; Home's samples that evening put 34 of 60 very
+* hungry creatures more than 1500 px from any food on their floor, while
+* food piled up where no creature went). Each stands wholly inside its room
+* (checked against the room map: the first picks, from the painted
+* background alone, hung half outside), on a floor measured by dropping an
+* object there: the library (room 114, floor 1841, at its west end clear of
+* the lift; potted, mossy); the far west workshop (room 105, floor 2329, in
+* the dark rock left of the brick archway, clear of the potion machines;
+* potted, mossy); the lower middle caves at the foot of the pipe roots (room
+* 50, floor 2255; mossy); the treehouse walkway left of the hut's door
+* (room 38, floor 1858; potted, warm rock, as built decks are). Planted
+* full-grown wherever one is missing.
+setv var0 0
+enum 2 4 141
+  doif posl eq 1102
+    doif post eq 1714 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfps 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 1102 1714 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+* The far west workshop bush stands at the world's west edge, behind a
+* dark rock piece of the world's own scenery that hid its pot and most of
+* its leaves (owner, 2026-11-20: brought to the front, then "move it about
+* 30 pixels to the right"). At 32/2202, its base on the floor (2329, flat
+* from x 80); on plane 1000 (fruit 1001), in front of the rock and behind
+* creatures. One already planted (at 2, behind the rock) is brought forward
+* and moved, with the fruit on it, keeping its stage, age, look and picture.
+setv var1 0
+enum 2 4 141
+  doif posl eq 2
+    doif post eq 2202
+      setv var1 1
+      doif ov04 eq -10 plne 1000 setv ov04 1000 endi
+      mvto 32 2202
+    endi
+  endi
+next
+doif var1 eq 1
+  enum 2 25 0
+    doif posl lt 160
+      doif post gt 2190
+        doif posb lt 2340
+          doif plne eq -9 plne 1001 endi
+          doif plne eq 1001 setv var2 posl addv var2 30 mvto var2 post endi
+        endi
+      endi
+    endi
+  next
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 32
+    doif post eq 2202 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfps 12 0 1000 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 32 2202 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 1000 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+* The swamp's left-bank bush now stands at x 4388, clear of the way down
+* (fruit-bush.cos moves older worlds' bush there); count it at either spot.
+setv var0 0
+enum 2 4 141
+  doif posl eq 4162
+    doif post eq 2148 addv var0 1 endi
+  endi
+  doif posl eq 4388
+    doif post eq 2148 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfbs 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 4388 2148 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 4554
+    doif post eq 1731 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 4554 1731 setv ov05 1 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* Five more where hungry creatures gathered with no food (owner chose all
+* five from the mock-ups, 2026-11-18: bush-spots-small.png; two copies of
+* Home sampled 28 times put about 3.5 very hungry creatures at a time on
+* the upper desert slope alone, with no fruit in reach). Three spots are too
+* small for the full bush, so two smaller forms (OV07: 1 compact, 108 x 80,
+* zfc*; 2 slender, 56 x 118, zfn*) were drawn for them, and on built
+* floors they stand in a pot (owner: "potted versions for places that
+* aren't on earth": zfq*, zfo*). Each foot is on
+* its room's floor: the upper desert slope east of the big tree (room 13,
+* floor 598 at x 5870 down to 654 at 6150; compact, desert); the east caves
+* between the rope lift's caller and the doghouse (room 47, floor 2255;
+* slender, mossy); the far-east balcony left of its lift's caller (room
+* 174, floor 1845; slender, potted, volcanic); the west machine room right
+* of the capsule (room 116, floor 1841; slender, potted, machine cave); the gene
+* splicing room east of the egg lab, on its paved floor between the two
+* glass chambers (x 6615-6710 and 6785-6855) rather than in front of one
+* (room 159, floor 1768; slender, potted, machine cave; owner, first shown
+* there full-size). Planted full-grown wherever one is missing.
+setv var0 0
+enum 2 4 141
+  doif posl eq 5985
+    doif post eq 557 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfcd 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5985 557 setv ov05 0 setv ov07 1 setv ov00 2 setv ov01 150 setv ov02 4 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 5866
+    doif post eq 2140 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfns 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5866 2140 setv ov05 0 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 8042
+    doif post eq 1709 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfov 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 8042 1709 setv ov05 1 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+* (the machine room's goes into a pot, owner, 2026-11-18: first planted
+* in the ground at 516/1724; one already there is replaced, keeping its
+* stage, age and picture, and the fruit on it rise with it)
+setv var0 0
+enum 2 4 141
+  doif posl eq 516
+    doif post eq 1724
+      doif ov05 ne 1 setv var0 1 setv var3 ov00 setv var4 ov01 setv var6 pose kill targ endi
+    endi
+  endi
+next
+doif var0 eq 1
+  inst new: simp zfom 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 516 1708 setv ov05 1 setv ov07 2 setv ov00 var3 setv ov01 var4 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 pose var6 tick 250 slow
+  enum 2 25 0
+    doif attr eq 0
+      doif posx gt 516 doif posx lt 572 doif posy gt 1724 doif posy lt 1842
+        setv var1 posl setv var2 post subv var2 16 mvto var1 var2
+      endi endi endi endi
+    endi
+  next
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 516
+    doif post eq 1708 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfom 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 516 1708 setv ov05 1 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 6718
+    doif post eq 1635 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfom 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6718 1635 setv ov05 1 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+* A second slender potted bush in the gene splicing room (owner, 2026-11-20:
+* "Second skinny bush", then "move it about 10 pixels to the right";
+* gene-lab-second-bush-mockup.png): the room's east end held about a fifth
+* of the world's hungry creatures, queuing for the one above (3 fruit at
+* most). In the room's west half, where the glass tube comes in, between
+* the teleporter dish and the machinery, on the floor at 1788 (tube-walk.cos).
+* (first placed with its pot on 1798, 2026-11-20; the floor there is 1788
+* since, tube-walk.cos: a bush kept at the old place and the fruit growing
+* on it go up 10)
+setv var0 0
+enum 2 4 141
+  doif posl eq 6140
+    doif post eq 1665 mvto 6140 1655 setv var0 1 endi
+  endi
+next
+doif var0 eq 1
+  enum 2 25 0
+    doif attr eq 0
+      doif posx gt 6140 doif posx lt 6196 doif posy gt 1665 doif posy lt 1799
+        setv var1 posl setv var2 post subv var2 10 mvto var1 var2
+      endi endi endi endi
+    endi
+  next
+endi
+setv var0 0
+enum 2 4 141
+  doif posl eq 6140
+    doif post eq 1655 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfom 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6140 1655 setv ov05 1 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* The upper-east deck's bush moves to the cave under the east dock (owner,
+* 2026-11-18: deck-bush-spots.png, spot A, moved left past the guitar). On
+* the deck (room 145, potted at 7604/779; 7582/779 before ledge.cos moves
+* it) it fed nobody: the deck is a dead end reached only by a lift that
+* mostly waits at its bottom stop, and no creature stood there in 56
+* samples while about 3 of its fruit lay ripe. In the cave (room 14, floor
+* 892 on the planks) hungry creatures wait with no food. The stalactites
+* leave no room for the full bush, so it becomes the compact one in a pot
+* (zfqw, warm rock, OV07 = 1), its right edge 3 px left of the guitar (2 13
+* 17, x 6063-6135) and clear of the submarine's stop at the cave's east
+* end. Stage, age and picture are kept; the fruit still on it go (their
+* places were for the full crown).
+setv var0 0
+enum 2 4 141
+  doif post eq 779
+    doif posl eq 7604 setv var0 1 endi
+    doif posl eq 7582 setv var0 1 endi
+    doif var0 eq 1
+      setv var3 ov00 setv var4 ov01 setv var6 pose
+      setv var1 posl setv var2 posr setv var5 posb
+      kill targ
+    endi
+  endi
+next
+doif var0 eq 1
+  enum 2 25 0
+    doif attr eq 0
+      doif posx gt var1 doif posx lt var2 doif posy gt 779 doif posy lt var5
+        kill targ
+      endi endi endi endi
+    endi
+  next
+  inst new: simp zfqw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5952 796 setv ov05 1 setv ov07 1 setv ov00 var3 setv ov01 var4 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 pose var6 tick 250 slow
+endi
+
+* the berry shrubs, standing on the floor (made again each load; the old
+* hidden patches 2 1 141 are cleared above): the dome's garden at the far
+* east top (8222/969, floor 1029, clear of the lamp machine) and the bamboo walkway
+* in the east caves (5566/1780, floor 1858), in a terracotta pot (zbrp:
+* on a built walkway a bush stands in a pot, owner). Right of the rope lift the
+* bamboo scaffold is drawn in front (an overlay at plane 9000), so the
+* shrub stands at the walkway's open left end, and the lift's call button
+* there (2 2 2, at 5644/1759) moves 40 px right, nearer its lift, to make
+* room. Every berry gets the game's timer, so ones lying about from before
+* rot too.
+enum 2 4 142 kill targ next
+inst new: simp zbrd 4 0 -10 0 setv cls2 2 4 142 setv attr 0 setv rnge 200 mvto 8222 969 pose sean tick 600 slow
+inst new: simp zbrp 4 0 -10 0 setv cls2 2 4 142 setv attr 0 setv rnge 200 mvto 5566 1780 pose sean tick 600 slow
+enum 2 2 2 doif posl eq 5644 doif post eq 1759 mvto 5684 1759 endi endi next
+enum 2 25 11 tick 300 next
+enum 2 25 11
+  doif posl gt 7930 doif posr lt 8147 doif post gt 690 doif posb lt 1168 kill targ endi endi endi endi
+next
+
+* The bush that seeded itself in the dead-end pocket at the east end of the
+* lava corridor (room 167, x 8040-8240; its east side is solid and the only
+* way out is west) drew hungry creatures into the corner, where they stayed
+* (owner, 2026-11-12: "move it"). It moves west along the corridor to the
+* lava-rock floor at x 6995-7151 (floor y ~2176), beside the bush by the
+* volcano's mouth (6822-6978) and clear of the big pot east of it (from
+* x ~7158, which hid its corner at 7100); the two on the machine ledge
+* (7640, 7860) are further east;
+* the fruit still on it goes with it. Only a bush found in the pocket moves,
+* so this is safe to repeat; bushes no longer sprout.
+enum 2 4 141
+  doif posl gt 8030
+    doif post gt 1950
+      doif post lt 2200
+        setv var0 posl setv var1 post setv var2 posr setv var3 posb
+        mvto 6995 2069
+        setv var4 posl subv var4 var0 setv var5 post subv var5 var1
+        enum 2 25 0
+          doif attr eq 0
+            doif posx gt var0 doif posx lt var2 doif posy gt var1 doif posy lt var3
+              setv var6 posl addv var6 var4 setv var7 post addv var7 var5 mvto var6 var7
+            endi endi endi endi
+          endi
+        next
+      endi
+    endi
+  endi
+next
+* A slender mossy bush in the west airlock's corridor (owner, 2026-11-20:
+* "let's just do 3. raise it higher by 10 pixels"; food-spots-2026-11-20-
+* mockup.png): a survey that day found it among the hungriest rooms with no
+* food (room 120, about 2 very hungry creatures at a time, its only ways out
+* being lifts). In the grass on the corridor's floor, its top at 1412; on
+* plane 1000 (fruit 1001), in front of the scenery and behind creatures.
+setv var0 0
+enum 2 4 141
+  doif posl eq 470
+    doif post eq 1412 addv var0 1 endi
+  endi
+next
+doif var0 eq 0
+  inst new: simp zfns 12 0 1000 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 470 1412 setv ov05 0 setv ov07 2 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 1000 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+
+* Every world has our bushes where they stand now (owner, 2026-12-04: the
+* volcano's were missing, "they should be present by default in any new
+* world"). The first set was planted only in a world with no bush at all,
+* and since every world's kelp clump (above) is planted first, worlds made
+* after 2026-11-26 never had them: the boardwalk's, the machine cave's, the
+* three on the volcano's floor, the two on the platforms by the upper-east
+* lift and the compact one in the cave under the east dock. Each is planted
+* full-grown at its spot (after every move above) when no bush stands within
+* 30 px of it.
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 5520 setv var2 post subv var2 2157
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfps 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5520 2157 setv ov05 1 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 0 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 6322 setv var2 post subv var2 2133
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfbm 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6322 2133 setv ov05 0 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 1 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 6822 setv var2 post subv var2 2091
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 6822 2091 setv ov05 0 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 7640 setv var2 post subv var2 2051
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7640 2051 setv ov05 0 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 7860 setv var2 post subv var2 2054
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfbv 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7860 2054 setv ov05 0 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 2 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 7640 setv var2 post subv var2 1198
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7640 1198 setv ov05 1 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 7912 setv var2 post subv var2 1177
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfpw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 7912 1177 setv ov05 1 setv ov07 0 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi
+setv var0 0
+enum 2 4 141
+  setv var1 posl subv var1 5952 setv var2 post subv var2 796
+  doif var1 lt 0 negv var1 endi doif var2 lt 0 negv var2 endi
+  doif var1 le 30 doif var2 le 30 addv var0 1 endi endi
+next
+doif var0 eq 0
+  inst new: simp zfqw 12 0 -10 0 setv cls2 2 4 141 setv attr 0 setv rnge 150 mvto 5952 796 setv ov05 1 setv ov07 1 setv ov00 2 setv ov01 150 setv ov02 3 setv ov03 2 setv ov04 -10 setv ov99 7461 setv var8 sean addv var8 8 pose var8 tick 250 slow
+endi

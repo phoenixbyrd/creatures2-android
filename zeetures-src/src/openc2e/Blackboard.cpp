@@ -1,0 +1,228 @@
+/*
+ *  Blackboard.cpp
+ *  openc2e
+ *
+ *  Created by Alyssa Milburn on Sat Jan 12 2008.
+ *  Copyright (c) 2008 Alyssa Milburn. All rights reserved.
+ *
+ *  This library is free software; you can redistribute it and/or
+ *  modify it under the terms of the GNU Lesser General Public
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
+ *
+ *  This library is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ *  Lesser General Public License for more details.
+ *
+ */
+
+#include "Blackboard.h"
+#include "PixelText.h"
+
+#include "Engine.h"
+#include "World.h" // setFocus
+#include "creatures/CreatureSpeech.h"
+#include "caosValue.h"
+#include "common/backend/Backend.h"
+#include "common/backend/Keycodes.h"
+#include "imageManager.h"
+
+#include <cassert>
+
+Blackboard::Blackboard(std::string spritefile, unsigned int firstimage, unsigned int imagecount,
+	unsigned int tx, unsigned int ty, uint32_t bgcolour, uint32_t ckcolour,
+	uint32_t alcolour)
+	: CompoundAgent(spritefile, firstimage, imagecount) {
+	textx = tx;
+	texty = ty;
+	textcolour = ckcolour;
+	ourPart = 0;
+	editing = false;
+
+	if (engine.version == 1) {
+		strings.resize(16, std::pair<unsigned int, std::string>(0, std::string()));
+		charsetsprite = world.gallery->getCharsetDta(if_index8, bgcolour, ckcolour, alcolour);
+	} else {
+		strings.resize(48, std::pair<unsigned int, std::string>(0, std::string()));
+		charsetsprite = world.gallery->getCharsetDta(if_bgr24, bgcolour, ckcolour, alcolour);
+	}
+}
+
+void Blackboard::addPart(CompoundPart* p) {
+	CompoundAgent::addPart(p);
+
+	// if we're adding the first part..
+	if (parts.size() == 1) {
+		// add the part responsible for text; id #10 keeps it safely out of the way
+		ourPart = new BlackboardPart(this, 10);
+		addPart(ourPart);
+	}
+}
+
+std::string Blackboard::getText() {
+	if (var[0].hasInt() && var[0].getInt() >= 0 && (unsigned int)var[0].getInt() < strings.size()) {
+		size_t i = var[0].getInt();
+		unsigned int id = strings[i].first;
+		if (i < listWords.size() && listWords[i] && id < engine.wordlist.size())
+			return engine.wordlist[id];
+		return strings[i].second;
+	}
+	else
+		return std::string();
+}
+
+size_t Blackboard::wordCount() const {
+	size_t n = strings.size();
+	while (n > 0 && strings[n - 1].second.empty() && !(n - 1 < listWords.size() && listWords[n - 1]))
+		n--;
+	return n;
+}
+
+std::string Blackboard::wordTextAt(size_t i) const {
+	if (i >= strings.size())
+		return std::string();
+	unsigned int id = strings[i].first;
+	if (i < listWords.size() && listWords[i] && id < engine.wordlist.size()) {
+		std::string w = engine.wordlist[id];
+		while (!w.empty() && w.back() == ' ')
+			w.pop_back();
+		return w;
+	}
+	return strings[i].second;
+}
+
+void Blackboard::showText(bool show) {
+	if (editing)
+		stopEditing(false);
+
+	if (show) {
+		currenttext = getText();
+	} else {
+		currenttext.clear();
+	}
+}
+
+void Blackboard::addBlackboardString(unsigned int n, unsigned int id, std::string text, bool fromList) {
+	strings[n] = std::pair<unsigned int, std::string>(id, text);
+	if (listWords.size() < strings.size())
+		listWords.resize(strings.size(), false);
+	listWords[n] = fromList;
+}
+
+void Blackboard::clearBlackboardString(unsigned int n) {
+	if (n < strings.size())
+		strings[n] = {0, std::string()};
+	if (n < listWords.size())
+		listWords[n] = false;
+}
+
+void Blackboard::renderText(RenderTarget* renderer, int xoffset, int yoffset) {
+	std::string ourtext = currenttext;
+	if (editing)
+		ourtext += "_"; // TODO: should this be rendered in aliascolour?
+
+	// (any language's letters: PixelText; TODO from openc2e: is +1 really
+	// the right fix here?)
+	PixelText::draw(renderer, xoffset + textx + 1, yoffset + texty + 1, ourtext, textcolour, charsetsprite.get());
+}
+
+void Blackboard::startEditing() {
+	assert(!editing);
+
+	if (var[0].hasInt() && var[0].getInt() >= 0 && (unsigned int)var[0].getInt() < strings.size()) {
+		editing = true;
+		editingindex = var[0].getInt();
+		strings[editingindex].second = currenttext = "";
+		if (editingindex < listWords.size())
+			listWords[editingindex] = false; // (the player's own now)
+	} else {
+		// TODO: this will probably be thrown all the way to main() :-(
+		throw Exception("tried to start editing a blackboard with invalid var0");
+	}
+}
+
+void Blackboard::stopEditing(bool losingfocus) {
+	assert(editing);
+
+	if (!losingfocus && world.focusagent == AgentRef(this)) {
+		world.setFocus(0); // this will call us again via loseFocus() on the part
+		return;
+	}
+
+	editing = false;
+}
+
+#include "Bubble.h"
+void Blackboard::broadcast(bool audible) {
+	// an empty place on the board says nothing and teaches nothing (2026-12-12:
+	// C2's doozers pick a place from 0 to 35 but fill only 0 to 34, so one
+	// time in 36 they spoke an empty bubble and taught the word in the empty
+	// place's default, word 0, "stay"; a playtester's creature said "thtay")
+	if (var[0].hasInt() && var[0].getInt() >= 0 && (unsigned int)var[0].getInt() < strings.size()) {
+		const size_t i = var[0].getInt();
+		if (strings[i].second.empty() && !(i < listWords.size() && listWords[i]))
+			return;
+	}
+	// creatures looking at it (or, when it speaks aloud, in earshot) hear
+	// the word and learn it (CreatureSpeech)
+	if (var[0].hasInt() && var[0].getInt() >= 0 && (unsigned int)var[0].getInt() < strings.size())
+		hearMachineWord(this, (int)strings[var[0].getInt()].first, audible);
+
+	if (audible) {
+		Bubble::newBubble(this, true, getText());
+	}
+}
+
+BlackboardPart::BlackboardPart(Blackboard* p, unsigned int _id)
+	: CompoundPart(p, _id, 0, 0, 1) {
+	// TODO: think about plane
+}
+
+void BlackboardPart::partRender(RenderTarget* renderer, int xoffset, int yoffset) {
+	Blackboard* bbd = dynamic_cast<Blackboard*>(parent);
+	bbd->renderText(renderer, xoffset, yoffset);
+}
+
+void BlackboardPart::gainFocus() {
+	Blackboard* bbd = dynamic_cast<Blackboard*>(parent);
+	bbd->startEditing();
+}
+
+void BlackboardPart::loseFocus() {
+	Blackboard* bbd = dynamic_cast<Blackboard*>(parent);
+	bbd->stopEditing(true);
+}
+
+void BlackboardPart::handleTranslatedChar(char32_t c) {
+	Blackboard* bbd = dynamic_cast<Blackboard*>(parent);
+	if (!PixelText::canDraw(c, bbd->charsetsprite.get()))
+		return;
+	std::string& s = bbd->strings[bbd->editingindex].second;
+	if (PixelText::length(s) < 10) {
+		s += PixelText::encode(c);
+		bbd->currenttext = s;
+	}
+}
+
+void BlackboardPart::handleRawKey(uint8_t c) {
+	Blackboard* bbd = dynamic_cast<Blackboard*>(parent);
+
+	switch (c) {
+		case OPENC2E_KEY_BACKSPACE:
+			if (bbd->currenttext.size() == 0)
+				return;
+			{
+				std::string& s = bbd->strings[bbd->editingindex].second;
+				s = PixelText::dropLast(s);
+				bbd->currenttext = s;
+			}
+			break;
+
+		case OPENC2E_KEY_RETURN:
+			bbd->stopEditing(false);
+			break;
+	}
+}
+
+/* vim: set noet: */
