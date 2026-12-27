@@ -232,3 +232,11 @@ Internal names stay invisible: file formats (.zeetures breed files,
 preferences header), zeetures-art assets, log lines, comments.
 About retains factual upstream credits (openC2e developers, fork
 author) under the Creatures 2 name.
+
+## c2-android21: Brain Viewer in the Tools menu
+
+James asked how to see brain/neuron stuff; Brain Viewer existed
+only in the engine's own Tools menu, which C2 mode doesn't show.
+It is now in the C2 Tools dropdown after Mind Kit, opening the
+existing Brain Viewer fullscreen kit for the selected creature.
+Creature Grapher remains engine-menu only (not added).

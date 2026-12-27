@@ -17,6 +17,7 @@
 #include <mutex>
 #include <fstream>
 
+#include "BrainViewer.h"
 #include "C2KitsInternal.h"
 #include "historyManager.h"
 #include "HelpWindow.h"
@@ -849,6 +850,8 @@ static bool s_set_aside_was_paused = false;
 			OpenC2Kit("science");
 		if (ImGui::MenuItem("Mind Kit", nullptr, false, IsC2KitAvailable("mind")))
 			OpenC2Kit("mind");
+		if (ImGui::MenuItem("Brain Viewer"))
+			SetBrainViewerOpen(true);
 		if (ImGui::MenuItem("Observation Kit", nullptr, false, IsC2KitAvailable("observation")))
 			OpenC2Kit("observation");
 		ImGui::Separator();
