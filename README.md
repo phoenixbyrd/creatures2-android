@@ -1,3 +1,5 @@
+> **Moved:** This project is now Zeetures on the official fork [phoenixbyrd/zeetures](https://github.com/phoenixbyrd/zeetures) (android branch). All releases are there: https://github.com/phoenixbyrd/zeetures/releases
+
 # Creatures 2 for Android
 
 A native Android port of **Creatures 2**, built on the
