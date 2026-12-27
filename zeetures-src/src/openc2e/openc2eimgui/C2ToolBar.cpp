@@ -2207,6 +2207,10 @@ void DrawC2Toolbar() {
 // indicating open/closed"). Drawn last each frame so it stays out
 // over toolbar, world and kits; finger-sized; up arrow while the
 // menu is open (tap collapses), down arrow while closed (opens).
+#ifdef __ANDROID__
+static bool s_powerConfirmAsk = false;
+static bool s_powerConfirmShown = false;
+#endif
 void DrawC2MenuOverlay() {
 #ifdef __ANDROID__
 	// Fullscreen kit open (c2-android16): overlays hide so the
@@ -2305,8 +2309,11 @@ void DrawC2MenuOverlay() {
 			ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
 			ImVec2 pos = ImGui::GetCursorScreenPos();
 			if (ImGui::Button("##power", ImVec2(pw.w - 8, pw.h - 8))) {
-				zlog::logf("power overlay tapped: saving world and exiting to Play screen");
-				engine.done = true; // same path as File > Exit
+				// c2-android23: accidental corner tap exited the
+				// game (James chose confirm). Power tap now asks;
+				// only the dialog's Save & exit quits.
+				zlog::logf("power overlay tapped: asking to confirm save & exit");
+				s_powerConfirmAsk = true;
 			}
 			// drawn power symbol: broken circle + stem
 			ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2315,7 +2322,7 @@ void DrawC2MenuOverlay() {
 			dl->PathStroke(IM_COL32(255, 255, 255, 255), 0, 2.5f);
 			dl->AddLine(ImVec2(c.x, c.y - 11), ImVec2(c.x, c.y - 2), IM_COL32(255, 255, 255, 255), 2.5f);
 			if (ImGui::IsItemHovered())
-				ImGuiUtils::SetTooltip("Save and exit to Play screen");
+				ImGuiUtils::SetTooltip("Save and exit (asks first)");
 		}
 		ImGui::End();
 		ImGui::PopStyleVar(2);
@@ -2364,6 +2371,42 @@ void DrawC2MenuOverlay() {
 		ImGui::End();
 		ImGui::PopStyleVar(3);
 		ImGui::PopStyleColor(5);
+	}
+	// Power confirm dialog (c2-android23): modal, finger-sized
+	// buttons; Cancel / Escape / Android Back (SDLBackend closes
+	// the popup first) returns to the game untouched. File > Exit
+	// is unchanged -- confirm applies to the power overlay only.
+	if (s_powerConfirmAsk && !ImGui::IsPopupOpen("Save and exit?##powerconfirm")) {
+		if (s_powerConfirmShown) {
+			// popup was open and Back/Escape closed it
+			s_powerConfirmAsk = false;
+			s_powerConfirmShown = false;
+			zlog::logf("power confirm: cancelled (Back), staying in game");
+		} else {
+			ImGui::OpenPopup("Save and exit?##powerconfirm");
+		}
+	}
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (ImGui::BeginPopupModal("Save and exit?##powerconfirm", nullptr,
+			ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
+		s_powerConfirmShown = true;
+		ImGui::TextUnformatted("Save the world and exit to the Play screen?");
+		ImGui::Spacing();
+		if (ImGui::Button("Save & exit", ImVec2(190, 56))) {
+			s_powerConfirmAsk = false;
+			s_powerConfirmShown = false;
+			ImGui::CloseCurrentPopup();
+			zlog::logf("power confirm: confirmed, saving world and exiting to Play screen");
+			engine.done = true; // same path as File > Exit
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Cancel", ImVec2(150, 56)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			s_powerConfirmAsk = false;
+			s_powerConfirmShown = false;
+			ImGui::CloseCurrentPopup();
+			zlog::logf("power confirm: cancelled, staying in game");
+		}
+		ImGui::EndPopup();
 	}
 #endif
 }

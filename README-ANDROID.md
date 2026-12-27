@@ -254,3 +254,9 @@ Creature Grapher remains engine-menu only (not added).
   mode hid). Breed Builder already reachable via Breeder's Kit.
 - Kit pinch in translator (second finger on interface); world pinch
   still does nothing (zoom +/- overlay).
+
+## c2-android23: power button asks before save & exit
+An accidental corner tap on the power overlay saved and exited;
+James chose confirm. Power tap now opens a modal "Save and exit?"
+dialog (finger-sized Save & exit / Cancel; Back cancels, game
+untouched). File > Exit unchanged -- confirm is power-overlay only.

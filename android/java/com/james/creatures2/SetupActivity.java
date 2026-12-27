@@ -321,7 +321,7 @@ public class SetupActivity extends Activity {
                 + "Long hold = grab and carry (lift to drop)\n"
                 + "Two-finger tap = right click\n"
                 + "Hamburger = menu\n"
-                + "Power = save & quit\n"
+                + "Power = save & quit (asks first)\n"
                 + "+ / - zoom 25-100%\n"
                 + "< name > cycles creatures\n"
                 + "Tap the name to follow it\n"
